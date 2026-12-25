@@ -302,7 +302,7 @@ async function sync(){
     await syncTeam(await applyReset());
     for(const id of Object.keys(S.photos)){
       if(S.sent[id])continue;
-      const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(S.photos[id])).blob();
+      const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(await getBig(id))).blob();
       await send(name,blob);
       S.sent[id]=1;save();
     }
@@ -387,7 +387,7 @@ const views={
     const blocks=DAYS.map(d=>{
       const done=ALL.filter(q=>q.d===d.n&&S.done[q.id]),others=shared.filter(x=>byId(x.id).d===d.n);if(!done.length&&!others.length)return "";
       const ph=done.filter(q=>S.photos[q.id]),other=done.filter(q=>!S.photos[q.id]);
-      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-zoom><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}" data-zoom><figcaption>${byId(x.id).t} · ${x.who?esc(x.who):"autre téléphone"}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
+      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-zoom data-own="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}" data-zoom><figcaption>${byId(x.id).t} · ${x.who?esc(x.who):"autre téléphone"}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
     }).join("");
     const state=!SB.key?"":`<p class="cap">${code?syncMsg||"Synchronisation…":"Saisis le code famille dans l'onglet Équipe pour partager les photos."}</p>${code?'<button class="btn" data-act="sync">Actualiser l\'album commun</button>':""}`;
     const all=blocks.includes("data-zoom")?'<button class="btn go" data-act="saveall">Enregistrer toutes les photos</button>':"";
@@ -415,7 +415,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 10 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 11 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -475,10 +475,24 @@ function party(){
   for(let i=0;i<50;i++){const e=document.createElement("i");e.className="cf";e.style.cssText=`left:${Math.random()*100}vw;background:${c[i%5]};animation-delay:${Math.random()*.6}s`;(dlg.open?dlg:document.body).appendChild(e);setTimeout(()=>e.remove(),3200);}
   if(navigator.vibrate)try{navigator.vibrate([80,60,160]);}catch(e){}
 }
-function shrink(file){
+/* grandes versions (1080 px) : gardées dans IndexedDB, bien plus spacieux que localStorage ; la miniature reste le secours */
+const bigs={};
+function idb(mode,fn){
+  return new Promise(res=>{
+    try{
+      const o=indexedDB.open("mission-madrid",1);
+      o.onupgradeneeded=()=>o.result.createObjectStore("big");
+      o.onerror=()=>res(null);
+      o.onsuccess=()=>{try{const tx=o.result.transaction("big",mode),r=fn(tx.objectStore("big"));tx.oncomplete=()=>{o.result.close();res(r.result);};tx.onabort=tx.onerror=()=>{o.result.close();res(null);};}catch(e){res(null);}};
+    }catch(e){res(null);}
+  });
+}
+const putBig=(id,v)=>{bigs[id]=v;return idb("readwrite",st=>st.put(v,id));};
+const getBig=async id=>bigs[id]||await idb("readonly",st=>st.get(id))||S.photos[id];
+function shrink(file,max=480,quality=.7){
   return new Promise((res,rej)=>{
     const url=URL.createObjectURL(file),img=new Image();
-    img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.7));};
+    img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",quality));};
     img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("image"));};
     img.src=url;
   });
@@ -494,6 +508,7 @@ function zoom(i){
   <div class="grid"><button class="btn" data-zstep="-1">‹ Précédente</button><button class="btn" data-zstep="1">Suivante ›</button></div>
   <button class="btn go" data-act="savepic">Enregistrer la photo</button><p class="cap">Dans le menu qui s'ouvre, choisis « Enregistrer l'image ».</p>`;
   if(!dlg.open)dlg.showModal();
+  if(im.dataset.own)getBig(im.dataset.own).then(u=>{const x=dlg.querySelector("img.photo");if(x&&u&&all[zoomAt]===im)x.src=u;});
 }
 
 /* enregistre des photos : menu de partage du téléphone (vers la galerie), sinon téléchargement */
@@ -506,7 +521,7 @@ async function savePics(urls){
 }
 
 /* --- événements --- */
-let pending=null;
+let pending=null,pendingBig=null;
 document.addEventListener("click",e=>{
   const t=e.target.closest("button,img[data-zoom]");if(!t)return;
   const q=openId?byId(openId):null;
@@ -528,13 +543,13 @@ document.addEventListener("click",e=>{
     case "pushteam":S.players.forEach(p=>S.edits[p.id]=Date.now());save();syncMsg="";render();sync();break;
     case "resetall":resetFamily();break;
     case "savepic":savePics([dlg.querySelector("img.photo").src]);break;
-    case "saveall":savePics([...view.querySelectorAll("img[data-zoom]")].map(i=>i.src));break;
+    case "saveall":Promise.all([...view.querySelectorAll("img[data-zoom]")].map(i=>i.dataset.own?getBig(i.dataset.own):i.src)).then(savePics);break;
     case "sync":syncMsg="";render();sync();break;
     case "here":S.open[q.id]=1;save();render();openQuest(q);break;
     case "hint":feedback("Indice : "+q.hint);break;
     case "speak":{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.es);u.lang="es-ES";u.rate=.85;speechSynthesis.speak(u);break;}
     case "ok":claim(q);break;
-    case "keep":S.photos[q.id]=pending;pending=null;claim(q);break;
+    case "keep":S.photos[q.id]=pending;if(pendingBig)putBig(q.id,pendingBig);pendingBig=null;pending=null;claim(q);break;
     case "measure":{
       const typed=parseFloat(document.getElementById("manual").value);
       const v=!isNaN(typed)?typed:(pos&&pos.altitude!=null?pos.altitude:null);
@@ -565,7 +580,7 @@ document.addEventListener("change",async e=>{
   if(t.matches("[data-hunt]")){document.getElementById("huntok").disabled=![...dlg.querySelectorAll("[data-hunt]")].every(c=>c.checked);return;}
   if(t.id==="cam"&&t.files[0]){
     const prev=document.getElementById("prev");prev.textContent="Préparation de la photo…";
-    try{pending=await shrink(t.files[0]);prev.innerHTML=`<img class="photo" src="${pending}" alt="Aperçu"><button class="btn go" data-act="keep">Garder cette photo</button>`;}
+    try{pending=await shrink(t.files[0]);pendingBig=await shrink(t.files[0],1080,.72);prev.innerHTML=`<img class="photo" src="${pending}" alt="Aperçu"><button class="btn go" data-act="keep">Garder cette photo</button>`;}
     catch(err){prev.textContent="Photo illisible, reprends-en une.";}
     return;
   }
