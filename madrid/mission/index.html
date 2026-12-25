@@ -387,7 +387,7 @@ const views={
     const blocks=DAYS.map(d=>{
       const done=ALL.filter(q=>q.d===d.n&&S.done[q.id]),others=shared.filter(x=>byId(x.id).d===d.n);if(!done.length&&!others.length)return "";
       const ph=done.filter(q=>S.photos[q.id]),other=done.filter(q=>!S.photos[q.id]);
-      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-q="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}"><figcaption>${byId(x.id).t} · ${x.who?esc(x.who):"autre téléphone"}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
+      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-zoom><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}" data-zoom><figcaption>${byId(x.id).t} · ${x.who?esc(x.who):"autre téléphone"}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
     }).join("");
     const state=!SB.key?"":`<p class="cap">${code?syncMsg||"Synchronisation…":"Saisis le code famille dans l'onglet Équipe pour partager les photos."}</p>${code?'<button class="btn" data-act="sync">Actualiser l\'album commun</button>':""}`;
     return state+(blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>');
@@ -414,7 +414,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 8 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 9 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -483,13 +483,27 @@ function shrink(file){
   });
 }
 
+/* --- photo en grand --- */
+let zoomAt=0;
+function zoom(i){
+  const all=[...view.querySelectorAll("img[data-zoom]")];if(!all.length)return;
+  zoomAt=(i+all.length)%all.length;const im=all[zoomAt],cap=im.parentNode.querySelector("figcaption").textContent;
+  openId=null;
+  dlg.innerHTML=`<button class="x" data-act="close" aria-label="Fermer">✕</button><h3>${esc(cap)}</h3><img class="photo" src="${im.src}" alt="${esc(cap)}">
+  <div class="grid"><button class="btn" data-zstep="-1">‹ Précédente</button><button class="btn" data-zstep="1">Suivante ›</button></div>
+  <a class="btn go" download="mission-madrid-${zoomAt+1}.jpg" href="${im.src}">Enregistrer la photo</a>`;
+  if(!dlg.open)dlg.showModal();
+}
+
 /* --- événements --- */
 let pending=null;
 document.addEventListener("click",e=>{
-  const t=e.target.closest("button,img[data-q]");if(!t)return;
+  const t=e.target.closest("button,img[data-zoom]");if(!t)return;
   const q=openId?byId(openId):null;
   if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab!=="quests")sync();return;}
   if(t.dataset.day){day=+t.dataset.day;render();return;}
+  if(t.dataset.zoom!==undefined){zoom([...view.querySelectorAll("img[data-zoom]")].indexOf(t));return;}
+  if(t.dataset.zstep){zoom(zoomAt+ +t.dataset.zstep);return;}
   if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
   if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);render();teamChanged(t.dataset.del);}return;}
   if(t.dataset.me){const p=S.players.find(x=>x.id===t.dataset.me),n=document.getElementById("myname").value.trim();S.me=p.id;if(n&&n!==p.name){p.name=n;S.edits[p.id]=Date.now();}save();dlg.close();render();sync();return;}
