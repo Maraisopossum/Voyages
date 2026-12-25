@@ -155,15 +155,50 @@ const PTS={quiz:10,riddle:10,photo:15,hunt:15,es:15,measure:15,baby:5};
 const LEVELS=[[0,"Touriste"],[60,"Éclaireur"],[150,"Détective"],[260,"Professeur"],[380,"Légende de Madrid"]];
 const AVATARS=["🦊","🐼","🦁","🐸","🦄","🐯","🐨","🐙","🦉","🐰","🚒","🚑"];
 
+/* --- album commun (Supabase, espace privé) : la clé « publishable » est faite pour être publique,
+   c'est le code famille, saisi sur chaque téléphone et absent du dépôt, qui protège les photos --- */
+const SB={url:"https://ffiowczdhwudkmailhtp.supabase.co",key:"",bucket:"mission-madrid"};
+const CODEKEY="mission-madrid-code";
+let code="";
+try{const h=location.hash.match(/code=([a-z0-9]+)/i);if(h){localStorage.setItem(CODEKEY,h[1].toLowerCase());history.replaceState(null,"",location.pathname);}code=localStorage.getItem(CODEKEY)||"";}catch(e){}
+let shared=[],syncMsg="",syncing=false;
+const sbHead=()=>({apikey:SB.key,Authorization:"Bearer "+SB.key});
+async function sync(){
+  if(!SB.key||!code||syncing)return;
+  syncing=true;
+  try{
+    for(const id of Object.keys(S.photos)){
+      if(S.sent[id])continue;
+      const name=id+"_"+S.device+".jpg",blob=await (await fetch(S.photos[id])).blob();
+      const r=await fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+code+"/"+name,{method:"POST",headers:Object.assign({"Content-Type":"image/jpeg"},sbHead()),body:blob});
+      const err=r.ok?"":await r.text();
+      if(!r.ok&&!/Duplicate|already exists/i.test(err))throw new Error("refus");
+      S.sent[id]=1;save();
+    }
+    const r=await fetch(SB.url+"/storage/v1/object/list/"+SB.bucket,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},sbHead()),body:JSON.stringify({prefix:code,limit:500,sortBy:{column:"created_at",order:"asc"}})});
+    if(!r.ok)throw new Error("liste");
+    for(const o of await r.json()){
+      const [id,dev]=o.name.replace(/\.jpg$/,"").split("_");
+      if(dev===S.device||!byId(id)||shared.some(x=>x.name===o.name))continue;
+      const img=await fetch(SB.url+"/storage/v1/object/authenticated/"+SB.bucket+"/"+code+"/"+o.name,{headers:sbHead()});
+      if(img.ok)shared.push({name:o.name,id,url:URL.createObjectURL(await img.blob())});
+    }
+    syncMsg="Album commun à jour.";
+  }catch(e){syncMsg="Album commun injoignable : vérifie le réseau et le code famille. Les photos partiront plus tard.";}
+  syncing=false;
+  if(tab==="album")render();
+}
+
 /* --- sauvegarde --- */
 const KEY="mission-madrid-v1";
 const fresh=()=>({players:[
   {id:"p1",name:"Ado 1",age:"",av:"🦊",baby:false},{id:"p2",name:"Ado 2",age:"",av:"🐼",baby:false},
   {id:"p3",name:"Ado 3",age:"",av:"🦁",baby:false},{id:"p4",name:"La petite",age:2,av:"🦄",baby:true}],
-  done:{},open:{},photos:{},tries:{},last:null});
+  done:{},open:{},photos:{},sent:{},device:Math.random().toString(36).slice(2,8),tries:{},last:null});
 let S=fresh();
 try{const v=localStorage.getItem(KEY);if(v)S=Object.assign(fresh(),JSON.parse(v));}catch(e){}
 let warned=false;
+try{if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){if(!warned){warned=true;alert("Impossible d'enregistrer sur ce téléphone (mémoire pleine ou navigation privée). La partie continue, mais elle sera perdue si la page se ferme.");}return false;}}
 
 /* --- état d'affichage --- */
@@ -207,11 +242,12 @@ const views={
   },
   album(){
     const blocks=DAYS.map(d=>{
-      const done=ALL.filter(q=>q.d===d.n&&S.done[q.id]);if(!done.length)return "";
+      const done=ALL.filter(q=>q.d===d.n&&S.done[q.id]),others=shared.filter(x=>byId(x.id).d===d.n);if(!done.length&&!others.length)return "";
       const ph=done.filter(q=>S.photos[q.id]),other=done.filter(q=>!S.photos[q.id]);
-      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-q="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
+      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-q="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}"><figcaption>${byId(x.id).t} · autre téléphone</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
     }).join("");
-    return blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>';
+    const state=!SB.key?"":`<p class="cap">${code?syncMsg||"Synchronisation…":"Saisis le code famille dans l'onglet Équipe pour partager les photos."}</p>${code?'<button class="btn" data-act="sync">Actualiser l\'album commun</button>':""}`;
+    return state+(blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>');
   },
   rank(){
     const r=S.players.map(p=>({p,s:scoreOf(p.id)})).sort((a,b)=>b.s-a.s);
@@ -230,7 +266,8 @@ const views={
       <label class="chk"><input type="checkbox" data-f="baby"${p.baby?" checked":""}>Mode petite (quêtes en images)</label>
       <button class="btn sm" data-del="${p.id}">Retirer</button></div>`).join("")}
     <button class="btn" data-act="add">Ajouter un joueur</button>
-    <p class="cap">Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part. Chaque téléphone a sa propre partie.</p>
+    ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
+    <p class="cap">${SB.key&&code?"Les photos sont partagées dans l'album privé de la famille. Prénoms et points restent sur ce téléphone.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     <button class="btn" data-act="reset">Remettre la partie à zéro</button>
     <a class="btn" href="../">Retour au carnet</a>`;
   }
@@ -302,7 +339,7 @@ let pending=null;
 document.addEventListener("click",e=>{
   const t=e.target.closest("button,img[data-q]");if(!t)return;
   const q=openId?byId(openId):null;
-  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);return;}
+  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab==="album")sync();return;}
   if(t.dataset.day){day=+t.dataset.day;render();return;}
   if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
   if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);save();render();}return;}
@@ -313,6 +350,7 @@ document.addEventListener("click",e=>{
   }
   switch(t.dataset.act){
     case "close":dlg.close();break;
+    case "sync":syncMsg="";render();sync();break;
     case "here":S.open[q.id]=1;save();render();openQuest(q);break;
     case "hint":feedback("Indice : "+q.hint);break;
     case "speak":{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.es);u.lang="es-ES";u.rate=.85;speechSynthesis.speak(u);break;}
@@ -330,7 +368,7 @@ document.addEventListener("click",e=>{
       if(!who.length){alert("Choisis au moins un joueur.");break;}
       S.done[q.id]={who,pts:+t.dataset.pts,at:Date.now()};
       if(q.type!=="baby")S.last=who;
-      save();dlg.close();render();party();break;
+      save();dlg.close();render();party();sync();break;
     }
     case "add":S.players.push({id:"p"+Date.now(),name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});save();render();break;
     case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){S=fresh();try{localStorage.removeItem(KEY);}catch(err){}tab="quests";render();startGeo();}break;
@@ -350,6 +388,7 @@ document.addEventListener("change",async e=>{
     catch(err){prev.textContent="Photo illisible, reprends-en une.";}
     return;
   }
+  if(t.id==="code"){code=t.value.trim().toLowerCase();try{localStorage.setItem(CODEKEY,code);}catch(err){}shared=[];S.sent={};save();sync();return;}
   const card=t.closest("[data-player]");
   if(card){
     const p=S.players.find(x=>x.id===card.dataset.player),f=t.dataset.f;
@@ -384,7 +423,8 @@ function startGeo(){
 /* le téléphone coupe souvent le GPS en veille : on relance au retour */
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)startGeo();});
 
-render();startGeo();
+render();startGeo();sync();
+addEventListener("online",sync);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 </script>
