@@ -167,6 +167,15 @@ footer{margin-top:2.5rem;border-top:2px solid var(--rule);padding-top:.8rem;font
 .tipL{font:600 13px var(--ff-b);padding:1px 6px;border-radius:2px;box-shadow:none;border:1px solid #141517;background:#fff;color:#141517}
 .tipL::before{display:none}
 .rstat{margin:-.3rem 0 0}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.5rem;margin-top:1rem}
+.phs button{display:flex;flex-direction:column;border:2px solid var(--rule);background:var(--paper);color:var(--ink);padding:0;cursor:zoom-in;font:600 .9rem/1.2 var(--ff-d);text-align:left;min-width:0}
+.phs img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.phs span{display:block;padding:.25rem .4rem}
+#lb{width:min(60rem,100% - 16px);max-height:94vh;padding:.6rem;border:3px solid var(--rule);background:var(--panel);color:var(--ink)}
+#lb::backdrop{background:rgba(0,0,0,.8)}
+#lb img{display:block;max-width:100%;max-height:70vh;margin:0 auto}
+#lb p{font-size:.85rem;margin:.4rem 0}
+#lb button{font:700 1.2rem var(--ff-d);border:2px solid var(--rule);background:var(--paper);color:var(--ink);padding:.3rem .9rem;margin-right:.4rem;cursor:pointer}
 </style>
 </head>
 <body>
@@ -555,6 +564,73 @@ async function route(d){
   }
   allB._southWest=null;allB._northEast=null;DAYS.forEach(d=>allB.extend(d.oLine.getBounds()));
   if(!chips.querySelector('[aria-pressed="true"]'))om.fitBounds(allB,{padding:[14,14]});
+})();
+
+/* photos des lieux : fichiers précis de Wikimedia Commons, vérifiés à l'œil, chargés avec auteur et licence */
+const PH={
+ "pmayor": "File:Plaza Mayor de Madrid - 01.jpg",
+ "smiguel": "File:Mercado de San Miguel Madrid 2018.jpg",
+ "sol": "File:Puerta del Sol - Madrid 001.jpg",
+ "cortyl": "File:Cortylandia 2013-2014 en El Corte Inglés de Sol (22 de noviembre de 2014, Madrid).JPG",
+ "sangines": "File:Inside the Chocolatería San Ginés in Madrid, Spain.JPG",
+ "rastro": "File:Rastro - Ribera de Curtidores - Madrid 01.jpg",
+ "psegovia": "File:Madrid - Segovia Bridge.jpg",
+ "almudena": "File:Catedral de la Almudena, Madrid, España, 2023-01-03, DD 30.jpg",
+ "palacio": "File:Palacio Real de Madrid-Fachada Sur.jpg",
+ "oriente": "File:Plaza de Oriente (Madrid) 02.jpg",
+ "pespana": "File:Plaza de España, Madrid - Night.jpg",
+ "debod": "File:Templo de Debod Madrid.JPG",
+ "cavabaja": "File:Secretos de Lola - Calle de la Cava Baja 21 - Madrid 08.jpg",
+ "bancoesp": "File:Edificio del Banco de España 2 Madrid.jpg",
+ "cibeles": "File:Fuente de Cibeles - 04.jpg",
+ "colon": "File:Plaza de Colón (Madrid) 06.jpg",
+ "csic": "File:Edificio central del CSIC (Madrid) 02.jpg",
+ "fomento": "File:Nuevos Ministerios (Madrid) 01.jpg",
+ "olavide": "File:El entorno de la Plaza de Olavide, más seguro gracias al Fondo de Reequilibrio Territorial.jpg",
+ "dosmayo": "File:Plaza del Dos de Mayo, Madrid.jpg",
+ "santaana": "File:Plaza de Santa Ana, Madrid 01.jpg",
+ "caixa": "File:Jardín vertical del CaixaForum Madrid.jpg",
+ "prado": "File:Museo del Prado 00 Fachada 1a.jpg",
+ "estanque": "File:Barcas - Estanque del Retiro - Madrid 01.jpg",
+ "cristal": "File:Palacio de Cristal - 02.jpg",
+ "angel": "File:Fuente del Ángel Caído - 03.jpg",
+ "palcala": "File:Puerta de Alcalá, Madrid, España, 2017-05-18, DD 14.jpg",
+ "neptuno": "File:Fuente de Neptuno en Madrid.jpg",
+ "reina": "File:Edificio Sabatini. Museo Nacional Centro de Arte Reina Sofía.jpg"
+};
+const PHCAP={sol:"Puerta del Sol",cortyl:"Cortylandia (édition passée)",csic:"CSIC, la « Fábrica » de la série",fomento:"Nuevos Ministerios, la « Banque » de la série",cristal:"Palacio de Cristal (fermé pour travaux)",sangines:"Chocolatería San Ginés",psegovia:"Puente de Segovia, Madrid Río",caixa:"Jardin vertical du CaixaForum",palcala:"Puerta de Alcalá",neptuno:"Fontaine de Neptune",smiguel:"Mercado de San Miguel",almudena:"Cathédrale de l'Almudena",dosmayo:"Plaza del Dos de Mayo",olavide:"Plaza de Olavide",colon:"Plaza de Colón",pespana:"Plaza de España"};
+(async()=>{
+  const CK="madrid-photos-v1";let info={};
+  try{info=JSON.parse(localStorage.getItem(CK))||{};}catch(e){}
+  if(Object.entries(PH).some(([k,t])=>!info[k]||info[k].t!==t)){
+    const txt=h=>h?new DOMParser().parseFromString(h,"text/html").body.textContent.replace(/\s+/g," ").trim():"";
+    try{
+      const j=await(await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiurlwidth=960&titles="+encodeURIComponent(Object.values(PH).join("|")))).json();
+      const norm={};(j.query.normalized||[]).forEach(n=>norm[n.from]=n.to);
+      const byT={};Object.values(j.query.pages).forEach(p=>byT[p.title]=p);
+      Object.entries(PH).forEach(([k,t])=>{const p=byT[norm[t]||t],ii=p&&p.imageinfo&&p.imageinfo[0];if(!ii)return;const m=ii.extmetadata||{};
+        info[k]={t,u:ii.thumburl,p:ii.descriptionurl,a:txt(m.Artist&&m.Artist.value)||"auteur inconnu",l:txt(m.LicenseShortName&&m.LicenseShortName.value)};});
+      cacheSet(CK,info);
+    }catch(e){}
+  }
+  const lb=document.createElement("dialog");lb.id="lb";
+  lb.innerHTML='<img alt=""><p></p><p><a target="_blank" rel="noopener">Wikimedia Commons</a></p><button data-n="-1">‹</button><button data-n="1">›</button><button data-n="0">Fermer</button>';
+  document.body.appendChild(lb);
+  const list=[];let at=0;
+  const show=i=>{at=(i+list.length)%list.length;const x=list[at],im=lb.querySelector("img");im.src=x.r.u;im.alt=x.cap;
+    lb.querySelector("p").textContent=x.cap+" · Photo : "+x.r.a+(x.r.l?" · "+x.r.l:"");lb.querySelector("a").href=x.r.p;if(!lb.open)lb.showModal();};
+  lb.addEventListener("click",e=>{const n=e.target.dataset.n;if(n===undefined){if(e.target===lb)lb.close();return;}if(n==="0")lb.close();else show(at+ +n);});
+  lb.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")show(at-1);if(e.key==="ArrowRight")show(at+1);});
+  DAYS.forEach(d=>{
+    const w=document.createElement("div");w.className="phs";
+    [...new Set(d.steps.map(s=>s[1]).concat(d.route.filter(named)))].filter(k=>info[k]&&PH[k]).forEach(k=>{
+      const cap=PHCAP[k]||P[k][2],i=list.push({r:info[k],cap})-1;
+      const b=document.createElement("button");b.type="button";
+      const im=document.createElement("img");im.loading="lazy";im.alt="";im.src=info[k].u;im.onerror=()=>b.remove();
+      const sp=document.createElement("span");sp.textContent=cap;b.append(im,sp);b.addEventListener("click",()=>show(i));w.appendChild(b);
+    });
+    if(w.children.length)document.querySelector("#j"+d.n+" .dleft").appendChild(w);
+  });
 })();
 
 })();
