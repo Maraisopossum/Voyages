@@ -82,6 +82,7 @@ dialog h3{font-size:1.8rem;margin-bottom:.4rem}
 <header class="mast">
   <div class="stars" aria-hidden="true">★★★★★★★</div>
   <h1>Mission Madrid</h1>
+  <a class="btn sm" id="back" href="../" style="background:#fff;color:#141517">← Itinéraire du jour</a>
   <button class="btn sm" id="me" data-act="who" style="background:#fff;color:#141517"></button>
   <div class="score"><span id="lvl"></span><span id="pts"></span></div>
   <div class="bar"><i id="barfill"></i></div>
@@ -282,6 +283,7 @@ const views={
 };
 function render(){
   view.innerHTML=views[tab]();
+  document.getElementById("back").href="../#j"+day;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===tab));
   header();
 }
