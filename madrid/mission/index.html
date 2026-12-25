@@ -246,14 +246,46 @@ async function listFiles(){
 /* remise à zéro familiale : un marqueur pts_all_reset_heure ; chaque téléphone s'efface en le découvrant */
 function wipe(at){
   const f=fresh();
-  S=Object.assign(f,{players:S.players,me:S.me,epoch:at});
+  S=Object.assign(f,{players:S.players,me:S.me,epoch:at,seen:S.seen,edits:S.edits});
   shared.forEach(x=>URL.revokeObjectURL(x.url));shared=[];save();
   if(dlg.open)dlg.close();render();
 }
 async function applyReset(){
-  const at=Math.max(0,...(await listFiles()).map(o=>o.name).filter(n=>n.startsWith("pts_all_reset_")).map(n=>+n.split("_")[3]));
+  const files=await listFiles();
+  const at=Math.max(0,...files.map(o=>o.name).filter(n=>n.startsWith("pts_all_reset_")).map(n=>+n.split("_")[3]));
   if(at>S.epoch)wipe(at);
+  return files;
 }
+/* équipe commune, un marqueur par joueur modifié (pts_all_team_heure_0_joueur_données.jpg) :
+   le plus récent l'emporte pour ce joueur seulement, un téléphone n'écrase donc jamais toute l'équipe */
+async function syncTeam(files){
+  const far={};
+  files.forEach(o=>{const p=o.name.replace(/\.jpg$/,"").split("_");if(p[1]==="all"&&p[2]==="team"&&(!far[p[5]]||+p[3]>far[p[5]].at))far[p[5]]={at:+p[3],data:p[6]};});
+  /* prénoms saisis avant le partage */
+  const d=fresh().players;
+  S.players.forEach((p,i)=>{if(!far[p.id]&&!S.seen[p.id]&&!S.edits[p.id]&&(!d[i]||d[i].id!==p.id||d[i].name!==p.name))S.edits[p.id]=Date.now();});
+  for(const [id,t] of Object.entries(S.edits)){
+    if(!far[id]||t>far[id].at){
+      const p=S.players.find(x=>x.id===id);
+      await send(["pts","all","team",t,0,id,hex(JSON.stringify(p?[p.name,p.age,p.av,p.baby?1:0]:0))].join("_")+".jpg",await dot());
+      S.seen[id]=t;
+    }
+    delete S.edits[id];save();
+  }
+  let changed=false;
+  Object.keys(far).sort().forEach(id=>{
+    if(far[id].at<=(S.seen[id]||0))return;
+    const v=JSON.parse(unhex(far[id].data)),i=S.players.findIndex(p=>p.id===id);
+    if(!v){if(i>=0)S.players.splice(i,1);}
+    else{const p={id,name:v[0],age:v[1],av:v[2],baby:!!v[3]};if(i>=0)S.players[i]=p;else S.players.push(p);}
+    S.seen[id]=far[id].at;changed=true;
+  });
+  if(!changed)return;
+  if(!mine())S.me=null;save();header();
+  if(dlg.open&&dlg.querySelector("[data-me]"))chooseMe();
+  if(tab!=="album")render();
+}
+const teamChanged=id=>{S.edits[id]=Date.now();save();sync();};
 async function resetFamily(){
   if(!confirm("Remettre à zéro la partie de TOUTE la famille ? Quêtes, points et album seront vidés sur tous les téléphones."))return;
   const at=Date.now();
@@ -266,7 +298,7 @@ async function sync(){
   if(syncing){again=true;return;}
   syncing=true;
   try{
-    await applyReset();
+    await syncTeam(await applyReset());
     for(const id of Object.keys(S.photos)){
       if(S.sent[id])continue;
       const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(S.photos[id])).blob();
@@ -296,7 +328,7 @@ const KEY="mission-madrid-v1";
 const fresh=()=>({players:[
   {id:"p1",name:"Ado 1",age:"",av:"🦊",baby:false},{id:"p2",name:"Ado 2",age:"",av:"🐼",baby:false},
   {id:"p3",name:"Ado 3",age:"",av:"🦁",baby:false},{id:"p4",name:"La petite",age:2,av:"🦄",baby:true}],
-  me:null,done:{},open:{},photos:{},sent:{},remote:[],dropped:[],epoch:0,device:Math.random().toString(36).slice(2,8),tries:{},last:null});
+  me:null,done:{},open:{},photos:{},sent:{},remote:[],dropped:[],epoch:0,seen:{},edits:{},device:Math.random().toString(36).slice(2,8),tries:{},last:null});
 let S=fresh();
 try{const v=localStorage.getItem(KEY);if(v)S=Object.assign(fresh(),JSON.parse(v));}catch(e){}
 let warned=false;
@@ -379,7 +411,7 @@ const views={
       <button class="btn sm" data-del="${p.id}">Retirer</button></div>`).join("")}
     <button class="btn" data-act="add">Ajouter un joueur</button>
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
-    <p class="cap">${SB.key&&code?"Photos, prénoms et points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
+    <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -456,8 +488,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab==="album"||tab==="rank")sync();return;}
   if(t.dataset.day){day=+t.dataset.day;render();return;}
   if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
-  if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);save();render();}return;}
-  if(t.dataset.me){const p=S.players.find(x=>x.id===t.dataset.me),n=document.getElementById("myname").value.trim();if(n)p.name=n;S.me=p.id;save();dlg.close();render();sync();return;}
+  if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);render();teamChanged(t.dataset.del);}return;}
+  if(t.dataset.me){const p=S.players.find(x=>x.id===t.dataset.me),n=document.getElementById("myname").value.trim();S.me=p.id;if(n&&n!==p.name){p.name=n;S.edits[p.id]=Date.now();}save();dlg.close();render();sync();return;}
   if(t.dataset.who){t.setAttribute("aria-pressed",t.getAttribute("aria-pressed")!=="true");return;}
   if(t.dataset.choice!==undefined){
     if(+t.dataset.choice===q.ok)claim(q);else{S.tries[q.id]=1;save();t.disabled=true;feedback("Raté, essaie encore.");}
@@ -489,7 +521,7 @@ document.addEventListener("click",e=>{
       save();dlg.close();render();party();sync();
       if(won)alert("BINGO ! +"+won+" pts de bonus");break;
     }
-    case "add":S.players.push({id:"p"+Date.now(),name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});save();render();break;
+    case "add":{const id="p"+Date.now();S.players.push({id,name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});render();teamChanged(id);break;}
     case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){{const old=S.dropped.concat(S.device),ep=S.epoch;S=fresh();S.dropped=old;S.epoch=ep;}shared=[];save();sync();tab="quests";render();startGeo();chooseMe();}break;
   }
 });
@@ -514,7 +546,7 @@ document.addEventListener("change",async e=>{
     if(f==="baby")p.baby=t.checked;
     else if(f==="age"){p.age=t.value===""?"":+t.value;if(p.age!==""&&p.age<=3){p.baby=true;card.querySelector('[data-f="baby"]').checked=true;}}
     else p[f]=t.value.trim()||p[f];
-    save();if(f==="name")sync();
+    teamChanged(p.id);
   }
 });
 dlg.addEventListener("close",()=>{openId=null;pending=null;});
