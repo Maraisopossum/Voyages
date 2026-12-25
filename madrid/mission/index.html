@@ -82,6 +82,7 @@ dialog h3{font-size:1.8rem;margin-bottom:.4rem}
 <header class="mast">
   <div class="stars" aria-hidden="true">★★★★★★★</div>
   <h1>Mission Madrid</h1>
+  <button class="btn sm" id="me" data-act="who" style="background:#fff;color:#141517"></button>
   <div class="score"><span id="lvl"></span><span id="pts"></span></div>
   <div class="bar"><i id="barfill"></i></div>
 </header>
@@ -169,7 +170,7 @@ async function sync(){
   try{
     for(const id of Object.keys(S.photos)){
       if(S.sent[id])continue;
-      const name=id+"_"+S.device+".jpg",blob=await (await fetch(S.photos[id])).blob();
+      const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(S.photos[id])).blob();
       const r=await fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+code+"/"+name,{method:"POST",headers:Object.assign({"Content-Type":"image/jpeg"},sbHead()),body:blob});
       const err=r.ok?"":await r.text();
       if(!r.ok&&!/Duplicate|already exists/i.test(err))throw new Error("refus");
@@ -178,10 +179,10 @@ async function sync(){
     const r=await fetch(SB.url+"/storage/v1/object/list/"+SB.bucket,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},sbHead()),body:JSON.stringify({prefix:code,limit:500,sortBy:{column:"created_at",order:"asc"}})});
     if(!r.ok)throw new Error("liste");
     for(const o of await r.json()){
-      const [id,dev]=o.name.replace(/\.jpg$/,"").split("_");
+      const [id,dev,who]=o.name.replace(/\.jpg$/,"").split("_");
       if(dev===S.device||!byId(id)||shared.some(x=>x.name===o.name))continue;
       const img=await fetch(SB.url+"/storage/v1/object/authenticated/"+SB.bucket+"/"+code+"/"+o.name,{headers:sbHead()});
-      if(img.ok)shared.push({name:o.name,id,url:URL.createObjectURL(await img.blob())});
+      if(img.ok)shared.push({name:o.name,id,who,url:URL.createObjectURL(await img.blob())});
     }
     syncMsg="Album commun à jour.";
   }catch(e){syncMsg="Album commun injoignable : vérifie le réseau et le code famille. Les photos partiront plus tard.";}
@@ -194,7 +195,7 @@ const KEY="mission-madrid-v1";
 const fresh=()=>({players:[
   {id:"p1",name:"Ado 1",age:"",av:"🦊",baby:false},{id:"p2",name:"Ado 2",age:"",av:"🐼",baby:false},
   {id:"p3",name:"Ado 3",age:"",av:"🦁",baby:false},{id:"p4",name:"La petite",age:2,av:"🦄",baby:true}],
-  done:{},open:{},photos:{},sent:{},device:Math.random().toString(36).slice(2,8),tries:{},last:null});
+  me:null,done:{},open:{},photos:{},sent:{},device:Math.random().toString(36).slice(2,8),tries:{},last:null});
 let S=fresh();
 try{const v=localStorage.getItem(KEY);if(v)S=Object.assign(fresh(),JSON.parse(v));}catch(e){}
 let warned=false;
@@ -215,7 +216,14 @@ const fdist=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1).replace(".","
 function scoreOf(pid){return Object.values(S.done).reduce((a,d)=>a+(d.who.includes(pid)?d.pts:0),0);}
 const total=()=>Object.values(S.done).reduce((a,d)=>a+d.pts,0);
 
+const mine=()=>S.players.find(p=>p.id===S.me);
+function chooseMe(){
+  openId=null;
+  dlg.innerHTML=`<h3>Qui tient ce téléphone ?</h3><p>Écris ton prénom si besoin, puis touche ton avatar.</p><input type="text" id="myname" maxlength="20" placeholder="Mon prénom (facultatif)" aria-label="Mon prénom">${S.players.map(p=>`<button class="btn${p.id===S.me?" go":""}" data-me="${p.id}">${p.av} ${esc(p.name)}</button>`).join("")}<p class="cap">Un parent ? Ajoute-toi dans l'onglet Équipe.</p><button class="btn sm" data-act="close">Plus tard</button>`;
+  if(!dlg.open)dlg.showModal();
+}
 function header(){
+  const me=mine();document.getElementById("me").textContent=me?me.av+" "+me.name+" · changer":"Qui es-tu ?";
   const t=total();let i=0;LEVELS.forEach((l,k)=>{if(t>=l[0])i=k;});
   const next=LEVELS[i+1];
   document.getElementById("lvl").textContent="Niveau : "+LEVELS[i][1];
@@ -244,7 +252,7 @@ const views={
     const blocks=DAYS.map(d=>{
       const done=ALL.filter(q=>q.d===d.n&&S.done[q.id]),others=shared.filter(x=>byId(x.id).d===d.n);if(!done.length&&!others.length)return "";
       const ph=done.filter(q=>S.photos[q.id]),other=done.filter(q=>!S.photos[q.id]);
-      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-q="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}"><figcaption>${byId(x.id).t} · autre téléphone</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
+      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-q="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}"><figcaption>${byId(x.id).t} · ${x.who?esc(x.who):"autre téléphone"}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
     }).join("");
     const state=!SB.key?"":`<p class="cap">${code?syncMsg||"Synchronisation…":"Saisis le code famille dans l'onglet Équipe pour partager les photos."}</p>${code?'<button class="btn" data-act="sync">Actualiser l\'album commun</button>':""}`;
     return state+(blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>');
@@ -312,7 +320,7 @@ const feedback=t=>{const f=document.getElementById("fb");f.hidden=false;f.textCo
 function claim(q,extra){
   const baby=q.type==="baby",pool=S.players.filter(p=>!!p.baby===baby);
   const list=pool.length?pool:S.players;
-  let sel=list.filter(p=>!S.last||S.last.includes(p.id)).map(p=>p.id);
+  let sel=list.filter(p=>S.me?p.id===S.me:!S.last||S.last.includes(p.id)).map(p=>p.id);
   if(baby||!sel.length)sel=list.map(p=>p.id);
   const pts=q.final?30:(S.tries[q.id]?Math.ceil(PTS[q.type]/2):PTS[q.type]);
   dlg.innerHTML=`<h3>Bravo ! +${pts} pts</h3>${extra?`<p>${extra}</p>`:""}${q.why?`<div class="fb">${q.why}</div>`:""}<p>Qui a réussi ?</p>
@@ -343,6 +351,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.day){day=+t.dataset.day;render();return;}
   if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
   if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);save();render();}return;}
+  if(t.dataset.me){const p=S.players.find(x=>x.id===t.dataset.me),n=document.getElementById("myname").value.trim();if(n)p.name=n;S.me=p.id;save();dlg.close();render();return;}
   if(t.dataset.who){t.setAttribute("aria-pressed",t.getAttribute("aria-pressed")!=="true");return;}
   if(t.dataset.choice!==undefined){
     if(+t.dataset.choice===q.ok)claim(q);else{S.tries[q.id]=1;save();t.disabled=true;feedback("Raté, essaie encore.");}
@@ -350,6 +359,7 @@ document.addEventListener("click",e=>{
   }
   switch(t.dataset.act){
     case "close":dlg.close();break;
+    case "who":chooseMe();break;
     case "sync":syncMsg="";render();sync();break;
     case "here":S.open[q.id]=1;save();render();openQuest(q);break;
     case "hint":feedback("Indice : "+q.hint);break;
@@ -371,7 +381,7 @@ document.addEventListener("click",e=>{
       save();dlg.close();render();party();sync();break;
     }
     case "add":S.players.push({id:"p"+Date.now(),name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});save();render();break;
-    case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){S=fresh();try{localStorage.removeItem(KEY);}catch(err){}tab="quests";render();startGeo();}break;
+    case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){S=fresh();try{localStorage.removeItem(KEY);}catch(err){}tab="quests";render();startGeo();chooseMe();}break;
   }
 });
 document.addEventListener("submit",e=>{
@@ -424,6 +434,7 @@ function startGeo(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)startGeo();});
 
 render();startGeo();sync();
+if(!mine())chooseMe();
 addEventListener("online",sync);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
