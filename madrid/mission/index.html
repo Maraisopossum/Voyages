@@ -248,7 +248,8 @@ function wipe(at){
   const f=fresh();
   S=Object.assign(f,{players:S.players,me:S.me,epoch:at,seen:S.seen,edits:S.edits});
   shared.forEach(x=>URL.revokeObjectURL(x.url));shared=[];save();
-  if(dlg.open)dlg.close();render();
+  const asking=dlg.open&&dlg.querySelector("[data-me]");
+  if(dlg.open&&!asking)dlg.close();render();if(asking)chooseMe();
 }
 async function applyReset(){
   const files=await listFiles();
@@ -319,7 +320,7 @@ async function sync(){
     syncMsg="Album commun à jour.";
   }catch(e){syncMsg="Album commun injoignable : vérifie le réseau et le code famille. Les photos partiront plus tard.";}
   syncing=false;
-  if(tab==="album"||tab==="rank")render();
+  if(tab==="album"||tab==="rank"||(tab==="team"&&!view.contains(document.activeElement&&document.activeElement.matches("input,select")?document.activeElement:null)))render();
   if(again){again=false;sync();}
 }
 
@@ -412,7 +413,8 @@ const views={
     <button class="btn" data-act="add">Ajouter un joueur</button>
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
-    <p class="cap">Version 7 de la mission.</p>
+    ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
+    <p class="fb">Version 8 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -486,7 +488,7 @@ let pending=null;
 document.addEventListener("click",e=>{
   const t=e.target.closest("button,img[data-q]");if(!t)return;
   const q=openId?byId(openId):null;
-  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab==="album"||tab==="rank")sync();return;}
+  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);if(tab!=="quests")sync();return;}
   if(t.dataset.day){day=+t.dataset.day;render();return;}
   if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
   if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);render();teamChanged(t.dataset.del);}return;}
@@ -499,6 +501,7 @@ document.addEventListener("click",e=>{
   switch(t.dataset.act){
     case "close":dlg.close();break;
     case "who":chooseMe();break;
+    case "pushteam":S.players.forEach(p=>S.edits[p.id]=Date.now());save();syncMsg="";render();sync();break;
     case "resetall":resetFamily();break;
     case "sync":syncMsg="";render();sync();break;
     case "here":S.open[q.id]=1;save();render();openQuest(q);break;
