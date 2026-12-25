@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mission Madrid</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--paper:#f1f2f3;--panel:#fff;--ink:#141517;--muted:#4c5257;--rule:#141517;--mast:#b3122a;--hi:#ffd23f;--ok:#18794e;
+  --d1:#b3122a;--d2:#c25e00;--d3:#1d4fd8;--d4:#18794e;--d5:#7a3fc4;
+  --ff-d:'Barlow Condensed','Arial Narrow',sans-serif;--ff-b:'Barlow','Helvetica Neue',Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#0f1113;--panel:#171a1d;--ink:#eef0f1;--muted:#a6adb2;--rule:#eef0f1;--mast:#8f0e22;--ok:#4fcf94;
+  --d1:#c92a45;--d2:#b85a08;--d3:#3b63d6;--d4:#1d7f55;--d5:#8552c4;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 var(--ff-b);padding-bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--ff-d);margin:0;line-height:1.05;text-transform:uppercase}
+p{margin:.45rem 0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+[hidden]{display:none!important}
+.mast{background:var(--mast);color:#fff;border-bottom:6px solid var(--rule);padding:calc(.8rem + env(safe-area-inset-top,0px)) 16px .8rem}
+.mast h1{font-size:2.6rem}
+.stars{letter-spacing:.25rem;font-size:.9rem}
+.score{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;font:600 1.1rem var(--ff-d);flex-wrap:wrap}
+.bar{height:.6rem;border:2px solid #fff;margin-top:.3rem}.bar i{display:block;height:100%;background:var(--hi)}
+main{max-width:34rem;margin:0 auto;padding:0 14px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:.8rem 0}
+.days button{border:2px solid var(--rule);background:var(--panel);font:700 1.05rem var(--ff-d);padding:.35rem 0;cursor:pointer;line-height:1.1}
+.days button[aria-pressed="true"]{background:var(--c);color:#fff}
+.days small{display:block;font-size:.75rem;font-weight:600}
+h2{font-size:1.9rem;border-top:6px solid var(--rule);padding-top:.5rem;margin:1.2rem 0 .7rem}
+.card,.q{background:var(--panel);border:2px solid var(--rule);margin:.6rem 0;padding:.8rem}
+.q{display:grid;grid-template-columns:3rem 1fr;gap:.7rem;width:100%;text-align:left;cursor:pointer;padding:0;align-items:stretch}
+.q .ic{display:grid;place-items:center;font-size:1.5rem;background:var(--c);color:#fff}
+.q .tx{padding:.55rem .6rem .55rem 0;min-width:0}
+.q b{font:700 1.3rem var(--ff-d);display:block;line-height:1.1}
+.q span.m{color:var(--muted);font-size:.86rem}
+.q.done .ic{background:var(--ok)}
+.q.done b{text-decoration:line-through;text-decoration-thickness:2px}
+.btn{display:block;width:100%;border:2px solid var(--rule);background:var(--panel);font:700 1.2rem var(--ff-d);text-transform:uppercase;letter-spacing:.03em;padding:.65rem .8rem;margin:.5rem 0;cursor:pointer;text-align:center;text-decoration:none;touch-action:manipulation}
+.btn.go{background:var(--hi);color:#141517;border-color:#141517}
+.btn.sm{display:inline-block;width:auto;font-size:1rem;padding:.3rem .7rem;margin:.2rem .2rem 0 0}
+.btn:disabled{opacity:.45}
+input[type=text],input[type=number],select{width:100%;border:2px solid var(--rule);background:var(--paper);padding:.55rem .6rem}
+.fb{padding:.6rem .8rem;border:2px solid var(--rule);background:var(--paper);margin:.5rem 0}
+.chk{display:flex;gap:.7rem;align-items:center;border:2px solid var(--rule);padding:.6rem .8rem;margin:.4rem 0;cursor:pointer;background:var(--paper)}
+.chk input{width:1.3rem;height:1.3rem;flex:none}
+.who{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.who button{border:2px solid var(--rule);background:var(--paper);padding:.35rem .7rem;cursor:pointer}
+.who button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.big{font-size:5rem;text-align:center;line-height:1.2}
+.es{font:700 1.7rem/1.15 var(--ff-d);margin:.5rem 0}
+.meas{font:700 3rem var(--ff-d);text-align:center;font-variant-numeric:tabular-nums}
+.photo{width:100%;border:2px solid var(--rule);display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+.grid figure{margin:0;border:2px solid var(--rule);background:var(--panel)}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.grid figcaption{font-size:.8rem;padding:.3rem .4rem}
+.rank{display:grid;grid-template-columns:2rem 2.4rem 1fr auto;gap:.5rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--muted)}
+.rank b{font:700 1.3rem var(--ff-d)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.badge{border:2px solid var(--rule);text-align:center;padding:.4rem .2rem;font:600 .9rem var(--ff-d);text-transform:uppercase;line-height:1.1}
+.badge span{display:block;font-size:1.8rem}
+.badge.off{opacity:.3}
+.tabs{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:3px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.tabs button{border:0;background:none;padding:.45rem 0;font:600 .95rem var(--ff-d);text-transform:uppercase;cursor:pointer}
+.tabs button span{display:block;font-size:1.35rem}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+dialog{width:min(34rem,100% - 16px);max-height:92vh;border:3px solid var(--rule);background:var(--panel);color:var(--ink);padding:1rem}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{font-size:1.8rem;margin-bottom:.4rem}
+.x{float:right;border:2px solid var(--rule);background:var(--paper);width:2.4rem;height:2.4rem;cursor:pointer;margin:0 0 .3rem .5rem}
+.cf{position:fixed;top:-20px;width:10px;height:16px;z-index:20;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.cf{display:none}}
+.cap{font-size:.86rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="stars" aria-hidden="true">★★★★★★★</div>
+  <h1>Mission Madrid</h1>
+  <div class="score"><span id="lvl"></span><span id="pts"></span></div>
+  <div class="bar"><i id="barfill"></i></div>
+</header>
+<main id="view"></main>
+<nav class="tabs" aria-label="Menu">
+  <button data-tab="quests"><span>🗺️</span>Quêtes</button>
+  <button data-tab="album"><span>📷</span>Album</button>
+  <button data-tab="rank"><span>🏆</span>Scores</button>
+  <button data-tab="team"><span>👨‍👩‍👧‍👦</span>Équipe</button>
+</nav>
+<dialog id="dlg"></dialog>
+
+<script>
+(function(){
+"use strict";
+/* Coordonnées reprises de ../index.html (objet P) */
+const P={
+ sol:[40.41686,-3.70350,"Puerta del Sol"],pmayor:[40.41553,-3.70742,"Plaza Mayor"],cortyl:[40.41850,-3.70540,"Cortylandia"],sangines:[40.41705,-3.70660,"San Ginés"],
+ cascorro:[40.41080,-3.70700,"Cascorro"],rastro:[40.40640,-3.70870,"Rastro"],palacio:[40.41730,-3.71380,"Palais royal"],debod:[40.42400,-3.71770,"Temple de Debod"],
+ bancoesp:[40.41857,-3.69445,"Banco de España"],cibeles:[40.41930,-3.69310,"Cibeles"],csic:[40.44070,-3.68780,"CSIC, Serrano 117"],fomento:[40.44470,-3.69250,"Nuevos Ministerios"],bernabeu:[40.45380,-3.68850,"Bernabéu"],
+ santaana:[40.41470,-3.70060,"Santa Ana, Huertas"],prado:[40.41390,-3.69170,"Prado"],estanque:[40.41800,-3.68330,"Estanque du Retiro"],angel:[40.40960,-3.68250,"Ángel Caído"],
+ antonm:[40.41180,-3.69900,"Antón Martín"],reina:[40.40820,-3.69450,"Reina Sofía"]
+};
+const DAYS=[
+ {n:1,date:"Sam. 26",iso:"2026-12-26",t:"Lumières de Noël"},
+ {n:2,date:"Dim. 27",iso:"2026-12-27",t:"Rastro et Palais"},
+ {n:3,date:"Lun. 28",iso:"2026-12-28",t:"La route du Professeur"},
+ {n:4,date:"Mar. 29",iso:"2026-12-29",t:"Prado et Retiro"},
+ {n:5,date:"Mer. 30",iso:"2026-12-30",t:"Guernica"}
+];
+/* r : rayon GPS en mètres (60 par défaut, plus large pour les grands lieux) */
+const Q=[
+ {id:"km0",d:1,p:"sol",type:"photo",r:80,t:"Kilomètre zéro",txt:"Trouve la plaque « Km 0 » sur le trottoir, devant la grande maison à horloge. Pose un pied dessus et photographie-le.",why:"Les grandes routes d'Espagne comptent leurs kilomètres à partir d'ici."},
+ {id:"ours",d:1,p:"sol",type:"quiz",r:80,t:"L'ours de Madrid",txt:"Sur la place, un ours se dresse contre un arbre. Quel est cet arbre ?",c:["Un olivier","Un arbousier","Un oranger"],ok:1,hint:"Ses fruits rouges ressemblent à de grosses fraises rondes.",why:"L'ours et l'arbousier (el oso y el madroño) sont l'emblème de Madrid."},
+ {id:"mayor",d:1,p:"pmayor",type:"quiz",t:"Le cavalier",txt:"Qui est le roi à cheval au milieu de la Plaza Mayor ?",c:["Charles Quint","Philippe III","Juan Carlos"],ok:1,hint:"La place a été terminée sous son règne, en 1619.",why:"Philippe III. La place a été achevée en 1619."},
+ {id:"corty",d:1,p:"cortyl",type:"hunt",t:"Façade magique",txt:"Regarde le spectacle de Cortylandia (ou la façade si elle dort) et trouve :",items:["Un personnage qui bouge","Un animal","Quelque chose qui brille"]},
+ {id:"churros",d:1,p:"sangines",type:"es",t:"Churros, por favor",es:"Chocolate con churros, por favor.",fr:"Un chocolat avec des churros, s'il vous plaît.",say:"tcho-ko-LA-té kone TCHOU-rros, por fa-VOR",why:"La chocolatería San Ginés existe depuis 1894."},
+
+ {id:"cascorro",d:2,p:"cascorro",type:"riddle",t:"Le héros de Cascorro",txt:"Regarde la statue. Le soldat porte un fusil, une corde et… quoi d'autre ?",a:["bidon","petrole","jerrican","jerrycan","lata","essence","seau","recipient"],hint:"Il s'en est servi pour mettre le feu.",why:"Eloy Gonzalo, soldat à Cuba, a porté un bidon de pétrole jusqu'au camp ennemi pour l'incendier. La corde devait permettre de ramener son corps."},
+ {id:"rastro",d:2,p:"rastro",type:"photo",r:250,t:"Le marchand du Rastro",txt:"Achète un objet à moins de 5 € en négociant en espagnol, puis photographie ta trouvaille. Phrases utiles : « ¿Cuánto cuesta? » (combien ?), « Es un poco caro » (c'est un peu cher), « ¿Tres euros? ».",why:"Le Rastro se tient le dimanche matin. Reste près des parents et garde tes affaires devant toi."},
+ {id:"palais",d:2,p:"palacio",type:"quiz",r:150,t:"La nuit du feu",txt:"Avant ce palais il y avait un vieux château, l'Alcázar. Qu'est-il arrivé la veille de Noël 1734 ?",c:["Un tremblement de terre","Un incendie","Une inondation"],ok:1,hint:"Il faisait très chaud cette nuit-là…",why:"L'Alcázar a brûlé le 24 décembre 1734. Le palais actuel a été construit à partir de 1738."},
+ {id:"debod",d:2,p:"debod",type:"quiz",r:100,t:"Le temple voyageur",txt:"D'où vient ce temple, démonté pierre par pierre ?",c:["De Grèce","D'Égypte","Du Mexique"],ok:1,hint:"Le pays des pharaons.",why:"L'Égypte l'a offert à l'Espagne en 1968 pour la remercier d'avoir aidé à sauver des temples menacés par le barrage d'Assouan. Il a ouvert au public en 1972."},
+
+ {id:"banco",d:3,p:"bancoesp",type:"quiz",t:"Le faux braquage",txt:"Dans La Casa de Papel, quel bâtiment joue la façade de la Banque d'Espagne ?",c:["Celui que tu as devant toi","Un ministère à Nuevos Ministerios","Le Palais royal"],ok:1,hint:"La série a triché : tu le verras ce matin, plus au nord.",why:"C'est la façade d'un ministère à Nuevos Ministerios. Le vrai Banco de España est celui-ci."},
+ {id:"lions",d:3,p:"cibeles",type:"riddle",r:90,t:"L'attelage de Cybèle",txt:"Quels animaux tirent le char de la déesse ?",a:["lion","lions","des lions","deux lions","leon","leones"],hint:"Ils ont une crinière.",why:"Deux lions. C'est ici que le Real Madrid fête ses titres."},
+ {id:"prof",d:3,p:"csic",type:"photo",r:90,t:"Braqueurs d'un jour",txt:"Photo de l'équipe devant la « Fábrica de Moneda » de la série. Chacun se choisit un nom de ville, comme Tokio ou Berlín.",why:"C'est le siège du CSIC, le grand organisme de recherche espagnol."},
+ {id:"coupes",d:3,p:"bernabeu",type:"riddle",r:250,t:"La salle des trophées",txt:"Compte les Coupes d'Europe de football dans le musée. Combien ?",a:["15","quinze","quince"],hint:"Compte seulement le football, et les grandes coupes à longues oreilles.",why:"15. La dernière a été gagnée à Londres en 2024."},
+ {id:"inocente",d:3,p:"fomento",type:"es",r:120,t:"¡Inocente!",es:"¡Inocente, inocente!",fr:"C'est ce qu'on crie après une farce, le 28 décembre.",say:"i-no-SÈNE-té",why:"Le 28 décembre, jour des Saints Innocents, est le « poisson d'avril » espagnol. Fais une farce (gentille) et crie la formule."},
+
+ {id:"lettres",d:4,p:"santaana",type:"photo",r:150,t:"Les mots sur le sol",txt:"Dans la Calle de las Huertas, des phrases d'écrivains sont incrustées dans le pavé. Photographies-en une.",why:"C'est le quartier des Lettres : Cervantès et Lope de Vega y ont vécu."},
+ {id:"menines",d:4,p:"prado",type:"riddle",r:120,t:"Les Ménines",txt:"Dans Les Ménines de Velázquez, quel animal est couché au premier plan ? (Pas de photo dans le musée.)",a:["chien","un chien","le chien","perro","mastin"],hint:"Il aboie.",why:"Un gros chien, un mâtin. Un enfant lui pose le pied dessus."},
+ {id:"mai",d:4,p:"prado",type:"quiz",r:120,t:"Le 3 mai",txt:"Dans le Tres de Mayo de Goya, de quelle couleur est la chemise de l'homme qui lève les bras ?",c:["Rouge","Blanche","Noire"],ok:1,hint:"Elle attire toute la lumière.",why:"Blanche. Goya montre l'exécution de Madrilènes par les soldats de Napoléon, en 1808."},
+ {id:"barque",d:4,p:"estanque",type:"photo",r:150,t:"À l'abordage",txt:"Depuis une barque, photographie l'autre barque de la famille (ou le grand monument au bord de l'eau).",why:"Le monument est celui du roi Alphonse XII."},
+ {id:"ange",d:4,p:"angel",type:"measure",r:80,t:"666 mètres ?",txt:"On raconte que l'Ange déchu est à 666 mètres d'altitude. Vérifie avec le téléphone, au pied de la fontaine.",why:"Le GPS est peu précis en hauteur (souvent ±20 m). Certains téléphones, surtout Android, affichent environ 50 m de trop : ils ne mesurent pas depuis le niveau de la mer."},
+
+ {id:"marche",d:5,p:"antonm",type:"es",r:80,t:"Au marché",es:"¿Cuánto cuesta, por favor?",fr:"Combien ça coûte, s'il vous plaît ?",say:"KOUANE-to KOUÈS-ta, por fa-VOR",why:"Pose la question à un commerçant et essaie de comprendre le prix."},
+ {id:"objets",d:5,p:"reina",type:"hunt",r:100,t:"Dans Guernica",txt:"Trouve ces trois choses dans le tableau :",items:["La lampe à pétrole","L'ampoule électrique","Le cheval"]},
+ {id:"finale",d:5,p:"reina",type:"riddle",r:100,final:true,t:"Mission finale",txt:"Devant Guernica : Picasso a peint ce tableau immense après le bombardement d'une ville, en 1937. Combien de couleurs vives comptes-tu dans le tableau ? (Écris le nombre.)",a:["0","zero","aucune","aucun"],hint:"Du noir, du blanc, du gris… le rouge, tu le vois ?",why:"Aucune : noir, blanc et gris, comme une photo de journal. Guernica a été bombardée le 26 avril 1937. Mission accomplie, agents !"}
+];
+/* quêtes d'images pour la petite, validées par un parent */
+const BABY=[
+ [1,"b1a","sol","🐻","Trouve le gros ours"],[1,"b1b","pmayor","🎄","Montre un sapin ou des lumières"],[1,"b1c","sangines","🍫","Goûte le chocolat"],
+ [2,"b2a","cascorro","🚩","Montre la statue du soldat"],[2,"b2b","palacio","👑","Trouve la maison du roi"],[2,"b2c","debod","🌅","Regarde le soleil se coucher"],
+ [3,"b3a","cibeles","🦁","Trouve les lions"],[3,"b3b","bernabeu","⚽","Montre un ballon"],[3,"b3c","fomento","🚗","Trouve une voiture rouge"],
+ [4,"b4a","estanque","🦆","Trouve un canard"],[4,"b4b","estanque","🚣","Montre un bateau"],[4,"b4c","prado","🐶","Trouve un chien"],
+ [5,"b5a","reina","🐴","Montre le cheval"],[5,"b5b","antonm","🍎","Trouve une pomme"],[5,"b5c",null,"✈️","Montre un avion"]
+].map(([d,id,p,img,t])=>({id,d,p,img,t,type:"baby"}));
+const ALL=Q.concat(BABY);
+const ICON={quiz:"❓",riddle:"🔑",photo:"📸",hunt:"🔍",es:"💬",measure:"📏",baby:"⭐"};
+const PTS={quiz:10,riddle:10,photo:15,hunt:15,es:15,measure:15,baby:5};
+const LEVELS=[[0,"Touriste"],[60,"Éclaireur"],[150,"Détective"],[260,"Professeur"],[380,"Légende de Madrid"]];
+const AVATARS=["🦊","🐼","🦁","🐸","🦄","🐯","🐨","🐙","🦉","🐰","🚒","🚑"];
+
+/* --- sauvegarde --- */
+const KEY="mission-madrid-v1";
+const fresh=()=>({players:[
+  {id:"p1",name:"Ado 1",age:"",av:"🦊",baby:false},{id:"p2",name:"Ado 2",age:"",av:"🐼",baby:false},
+  {id:"p3",name:"Ado 3",age:"",av:"🦁",baby:false},{id:"p4",name:"La petite",age:2,av:"🦄",baby:true}],
+  done:{},open:{},photos:{},tries:{},last:null});
+let S=fresh();
+try{const v=localStorage.getItem(KEY);if(v)S=Object.assign(fresh(),JSON.parse(v));}catch(e){}
+let warned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){if(!warned){warned=true;alert("Impossible d'enregistrer sur ce téléphone (mémoire pleine ou navigation privée). La partie continue, mais elle sera perdue si la page se ferme.");}return false;}}
+
+/* --- état d'affichage --- */
+const today=new Date(),iso=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+let tab="quests",day=(DAYS.find(d=>d.iso===iso)||DAYS[0]).n,pos=null,geoErr=false,openId=null;
+const view=document.getElementById("view"),dlg=document.getElementById("dlg");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const byId=id=>ALL.find(q=>q.id===id);
+function dist(a,b){const r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r,s=Math.sin(x/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(s));}
+const metres=q=>pos&&q.p?dist([pos.latitude,pos.longitude],P[q.p]):null;
+const isOpen=q=>!q.p||!!S.open[q.id]||!!S.done[q.id];
+const fdist=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1).replace(".",",")+" km";
+function scoreOf(pid){return Object.values(S.done).reduce((a,d)=>a+(d.who.includes(pid)?d.pts:0),0);}
+const total=()=>Object.values(S.done).reduce((a,d)=>a+d.pts,0);
+
+function header(){
+  const t=total();let i=0;LEVELS.forEach((l,k)=>{if(t>=l[0])i=k;});
+  const next=LEVELS[i+1];
+  document.getElementById("lvl").textContent="Niveau : "+LEVELS[i][1];
+  document.getElementById("pts").textContent=t+" pts"+(next?" · encore "+(next[0]-t):"");
+  document.getElementById("barfill").style.width=(next?Math.round((t-LEVELS[i][0])/(next[0]-LEVELS[i][0])*100):100)+"%";
+}
+function meta(q){
+  if(S.done[q.id])return "Réussie";
+  const m=metres(q),where=q.p?P[q.p][2]:"N'importe où";
+  if(isOpen(q))return where+" · ouverte";
+  return "🔒 "+where+(m===null?"":" · à "+fdist(m));
+}
+function questCard(q){
+  return `<button class="q${S.done[q.id]?" done":""}" data-q="${q.id}" style="--c:var(--d${q.d})"><span class="ic">${S.done[q.id]?"✓":q.img||ICON[q.type]}</span><span class="tx"><b>${q.t}</b><span class="m" data-meta="${q.id}">${meta(q)}</span></span></button>`;
+}
+const views={
+  quests(){
+    const d=DAYS[day-1],hasBaby=S.players.some(p=>p.baby);
+    return `<div class="days">${DAYS.map(x=>`<button data-day="${x.n}" style="--c:var(--d${x.n})" aria-pressed="${x.n===day}">J${x.n}<small>${x.date}</small></button>`).join("")}</div>
+    <h2>${d.t}</h2>
+    ${geoErr?'<p class="fb">GPS indisponible : ouvre les quêtes avec le bouton « Je suis sur place ».</p>':""}
+    ${Q.filter(q=>q.d===day).map(questCard).join("")}
+    ${hasBaby?"<h2>Pour la petite</h2>"+BABY.filter(q=>q.d===day).map(questCard).join(""):""}`;
+  },
+  album(){
+    const blocks=DAYS.map(d=>{
+      const done=ALL.filter(q=>q.d===d.n&&S.done[q.id]);if(!done.length)return "";
+      const ph=done.filter(q=>S.photos[q.id]),other=done.filter(q=>!S.photos[q.id]);
+      return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-q="${q.id}"><figcaption>${q.t}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
+    }).join("");
+    return blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>';
+  },
+  rank(){
+    const r=S.players.map(p=>({p,s:scoreOf(p.id)})).sort((a,b)=>b.s-a.s);
+    const n=t=>Object.keys(S.done).filter(id=>byId(id)&&byId(id).type===t).length;
+    const B=[["📸","Reporter",n("photo")>=3],["❓","Cerveau",n("quiz")>=4],["🔑","Détective",n("riddle")>=3],["💬","Hablas español",n("es")>=2],["🔍","Œil de lynx",n("hunt")>=2],["⭐","Petite étoile",n("baby")>=5]]
+      .concat(DAYS.map(d=>["🏅","Jour "+d.n+" complet",Q.filter(q=>q.d===d.n).every(q=>S.done[q.id])]))
+      .concat([["🎨","Guernica",!!S.done.finale]]);
+    return `<h2>Classement</h2><div class="card">${r.map((x,i)=>`<div class="rank"><b>${i+1}</b><span style="font-size:1.6rem">${x.p.av}</span><span>${esc(x.p.name)}</span><b>${x.s}</b></div>`).join("")}</div>
+    <h2>Badges de la famille</h2><div class="badges">${B.map(b=>`<div class="badge${b[2]?"":" off"}"><span>${b[0]}</span>${b[1]}</div>`).join("")}</div>`;
+  },
+  team(){
+    return `<h2>L'équipe</h2>${S.players.map(p=>`<div class="card" data-player="${p.id}">
+      <label>Prénom<input type="text" data-f="name" maxlength="20" value="${esc(p.name)}"></label>
+      <label>Âge<input type="number" data-f="age" min="1" max="99" inputmode="numeric" value="${esc(p.age)}"></label>
+      <label>Avatar<select data-f="av">${AVATARS.map(a=>`<option${a===p.av?" selected":""}>${a}</option>`).join("")}</select></label>
+      <label class="chk"><input type="checkbox" data-f="baby"${p.baby?" checked":""}>Mode petite (quêtes en images)</label>
+      <button class="btn sm" data-del="${p.id}">Retirer</button></div>`).join("")}
+    <button class="btn" data-act="add">Ajouter un joueur</button>
+    <p class="cap">Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part. Chaque téléphone a sa propre partie.</p>
+    <button class="btn" data-act="reset">Remettre la partie à zéro</button>
+    <a class="btn" href="../">Retour au carnet</a>`;
+  }
+};
+function render(){
+  view.innerHTML=views[tab]();
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===tab));
+  header();
+}
+
+/* --- fiche d'une quête --- */
+function openQuest(q){
+  openId=q.id;
+  const done=S.done[q.id],photo=S.photos[q.id];
+  let h=`<button class="x" data-act="close" aria-label="Fermer">✕</button><h3>${q.t}</h3>`;
+  if(q.img)h+=`<div class="big" aria-hidden="true">${q.img}</div>`;
+  if(!isOpen(q)){
+    const m=metres(q);
+    h+=`<p>Rendez-vous à <b>${P[q.p][2]}</b>. La quête s'ouvre toute seule quand tu arrives.</p><p class="meas" data-live="${q.id}">${m===null?"GPS…":fdist(m)}</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${P[q.p][0]},${P[q.p][1]}">Y aller (Google Maps)</a>
+    <button class="btn go" data-act="here">Je suis sur place</button>`;
+  }else if(done){
+    h+=`${photo?`<img class="photo" src="${photo}" alt="Ta photo">`:""}${q.why?`<div class="fb">${q.why}</div>`:""}<p>Réussie par ${S.players.filter(p=>done.who.includes(p.id)).map(p=>p.av+" "+esc(p.name)).join(", ")||"la famille"} · ${done.pts} pts</p>`;
+  }else{
+    if(q.txt)h+=`<p>${q.txt}</p>`;
+    if(q.type==="quiz")h+=q.c.map((c,i)=>`<button class="btn" data-choice="${i}">${c}</button>`).join("");
+    if(q.type==="riddle")h+=`<form id="ans"><input type="text" id="in" autocomplete="off" aria-label="Ta réponse" placeholder="Ta réponse"><button class="btn go">Valider</button></form>`;
+    if(q.type==="quiz"||q.type==="riddle")h+=`<button class="btn sm" data-act="hint">Un indice</button><div class="fb" id="fb" hidden></div>`;
+    if(q.type==="hunt")h+=q.items.map(x=>`<label class="chk"><input type="checkbox" data-hunt>${x}</label>`).join("")+`<button class="btn go" data-act="ok" id="huntok" disabled>Tout trouvé !</button>`;
+    if(q.type==="es")h+=`<p class="es" lang="es">${q.es}</p><p>${q.fr}</p><p class="cap">Prononce : ${q.say}</p>${"speechSynthesis" in window?'<button class="btn" data-act="speak">🔊 Écouter</button>':""}<button class="btn go" data-act="ok">Je l'ai dit à voix haute !</button>`;
+    if(q.type==="photo")h+=`<label class="btn go">📸 Prendre la photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label><div id="prev"></div>`;
+    if(q.type==="measure")h+=`<p class="meas" id="alt">${altText()}</p><button class="btn go" data-act="measure">Noter cette mesure</button><p class="cap">Pas de mesure ? Tape l'altitude lue dans une appli boussole.</p><input type="number" id="manual" inputmode="numeric" placeholder="Altitude en mètres" aria-label="Altitude en mètres"><div class="fb" id="fb" hidden></div>`;
+    if(q.type==="baby")h+=`<p>Un parent vérifie, puis appuie ici.</p><button class="btn go" data-act="ok">👨‍👩‍👧 Parent : c'est trouvé !</button>`;
+  }
+  dlg.innerHTML=h;
+  if(!dlg.open)dlg.showModal();
+}
+const altText=()=>pos&&pos.altitude!=null?Math.round(pos.altitude)+" m":"— m";
+const feedback=t=>{const f=document.getElementById("fb");f.hidden=false;f.textContent=t;};
+
+/* choix des joueurs qui marquent les points */
+function claim(q,extra){
+  const baby=q.type==="baby",pool=S.players.filter(p=>!!p.baby===baby);
+  const list=pool.length?pool:S.players;
+  let sel=list.filter(p=>!S.last||S.last.includes(p.id)).map(p=>p.id);
+  if(baby||!sel.length)sel=list.map(p=>p.id);
+  const pts=q.final?30:(S.tries[q.id]?Math.ceil(PTS[q.type]/2):PTS[q.type]);
+  dlg.innerHTML=`<h3>Bravo ! +${pts} pts</h3>${extra?`<p>${extra}</p>`:""}${q.why?`<div class="fb">${q.why}</div>`:""}<p>Qui a réussi ?</p>
+  <div class="who">${S.players.map(p=>`<button type="button" data-who="${p.id}" aria-pressed="${sel.includes(p.id)}">${p.av} ${esc(p.name)}</button>`).join("")}</div>
+  <button class="btn go" data-act="claim" data-pts="${pts}">Marquer les points</button>`;
+  party();
+}
+function party(){
+  const c=["#b3122a","#ffd23f","#1d4fd8","#18794e","#7a3fc4"];
+  for(let i=0;i<50;i++){const e=document.createElement("i");e.className="cf";e.style.cssText=`left:${Math.random()*100}vw;background:${c[i%5]};animation-delay:${Math.random()*.6}s`;(dlg.open?dlg:document.body).appendChild(e);setTimeout(()=>e.remove(),3200);}
+  if(navigator.vibrate)try{navigator.vibrate([80,60,160]);}catch(e){}
+}
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.7));};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("image"));};
+    img.src=url;
+  });
+}
+
+/* --- événements --- */
+let pending=null;
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,img[data-q]");if(!t)return;
+  const q=openId?byId(openId):null;
+  if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);return;}
+  if(t.dataset.day){day=+t.dataset.day;render();return;}
+  if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
+  if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);save();render();}return;}
+  if(t.dataset.who){t.setAttribute("aria-pressed",t.getAttribute("aria-pressed")!=="true");return;}
+  if(t.dataset.choice!==undefined){
+    if(+t.dataset.choice===q.ok)claim(q);else{S.tries[q.id]=1;save();t.disabled=true;feedback("Raté, essaie encore.");}
+    return;
+  }
+  switch(t.dataset.act){
+    case "close":dlg.close();break;
+    case "here":S.open[q.id]=1;save();render();openQuest(q);break;
+    case "hint":feedback("Indice : "+q.hint);break;
+    case "speak":{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.es);u.lang="es-ES";u.rate=.85;speechSynthesis.speak(u);break;}
+    case "ok":claim(q);break;
+    case "keep":S.photos[q.id]=pending;pending=null;claim(q);break;
+    case "measure":{
+      const typed=parseFloat(document.getElementById("manual").value);
+      const v=!isNaN(typed)?typed:(pos&&pos.altitude!=null?pos.altitude:null);
+      if(v===null){feedback("Le téléphone ne donne pas encore d'altitude. Attends un peu dehors, ou tape une valeur.");break;}
+      const d=Math.round(v-666);
+      claim(q,"Ta mesure : "+Math.round(v)+" m, soit "+(d===0?"pile 666 !":Math.abs(d)+" m "+(d>0?"au-dessus":"en dessous")+" de 666."));break;
+    }
+    case "claim":{
+      const who=[...dlg.querySelectorAll('[data-who][aria-pressed="true"]')].map(b=>b.dataset.who);
+      if(!who.length){alert("Choisis au moins un joueur.");break;}
+      S.done[q.id]={who,pts:+t.dataset.pts,at:Date.now()};
+      if(q.type!=="baby")S.last=who;
+      save();dlg.close();render();party();break;
+    }
+    case "add":S.players.push({id:"p"+Date.now(),name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});save();render();break;
+    case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){S=fresh();try{localStorage.removeItem(KEY);}catch(err){}tab="quests";render();startGeo();}break;
+  }
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();const q=byId(openId),v=" "+norm(document.getElementById("in").value)+" ";
+  if(q.a.some(a=>v.includes(" "+norm(a)+" ")))claim(q);
+  else{S.tries[q.id]=1;save();feedback("Pas encore. Regarde bien !");}
+});
+document.addEventListener("change",async e=>{
+  const t=e.target;
+  if(t.matches("[data-hunt]")){document.getElementById("huntok").disabled=![...dlg.querySelectorAll("[data-hunt]")].every(c=>c.checked);return;}
+  if(t.id==="cam"&&t.files[0]){
+    const prev=document.getElementById("prev");prev.textContent="Préparation de la photo…";
+    try{pending=await shrink(t.files[0]);prev.innerHTML=`<img class="photo" src="${pending}" alt="Aperçu"><button class="btn go" data-act="keep">Garder cette photo</button>`;}
+    catch(err){prev.textContent="Photo illisible, reprends-en une.";}
+    return;
+  }
+  const card=t.closest("[data-player]");
+  if(card){
+    const p=S.players.find(x=>x.id===card.dataset.player),f=t.dataset.f;
+    if(f==="baby")p.baby=t.checked;
+    else if(f==="age"){p.age=t.value===""?"":+t.value;if(p.age!==""&&p.age<=3){p.baby=true;card.querySelector('[data-f="baby"]').checked=true;}}
+    else p[f]=t.value.trim()||p[f];
+    save();
+  }
+});
+dlg.addEventListener("close",()=>{openId=null;pending=null;});
+
+/* --- GPS --- */
+function onPos(p){
+  pos=p.coords;const first=geoErr;geoErr=false;
+  let opened=false;
+  ALL.forEach(q=>{if(q.p&&!isOpen(q)&&pos.accuracy<=100&&metres(q)<=(q.r||60)){S.open[q.id]=1;opened=true;}});
+  if(opened){save();if(navigator.vibrate)try{navigator.vibrate(200);}catch(e){}}
+  if(first&&tab==="quests")render();
+  document.querySelectorAll("[data-meta]").forEach(el=>el.textContent=meta(byId(el.dataset.meta)));
+  if(openId){
+    const q=byId(openId),live=dlg.querySelector("[data-live]"),alt=document.getElementById("alt");
+    if(live){if(isOpen(q))openQuest(q);else live.textContent=fdist(metres(q));}
+    if(alt)alt.textContent=altText();
+  }
+}
+let watch=null;
+function startGeo(){
+  if(!navigator.geolocation){geoErr=true;render();return;}
+  if(watch!==null)navigator.geolocation.clearWatch(watch);
+  watch=navigator.geolocation.watchPosition(onPos,()=>{if(!geoErr){geoErr=true;if(tab==="quests")render();}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+}
+/* le téléphone coupe souvent le GPS en veille : on relance au retour */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)startGeo();});
+
+render();startGeo();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
