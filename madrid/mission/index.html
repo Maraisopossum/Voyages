@@ -217,7 +217,7 @@ function board(){
   const last={},reset={};
   for(const n of S.remote){
     const [,dev,id,ts,pts,who]=n.replace(/\.jpg$/,"").split("_");
-    if(dev===S.device||S.dropped.includes(dev))continue;
+    if(dev===S.device||S.dropped.includes(dev)||+ts<S.epoch)continue;
     if(id==="reset"){reset[dev]=Math.max(reset[dev]||0,+ts);continue;}
     const k=dev+"_"+id;
     if(byId(id)&&(!last[k]||+ts>last[k].ts))last[k]={dev,id,ts:+ts,pts:+pts,who:(who||"").split("-").filter(Boolean).map(unhex)};
@@ -234,11 +234,39 @@ function board(){
   return {quests,total:sum(quests),rank:Object.values(players).map(p=>({name:p.name,av:p.av,s:sum(p.q)})).filter(p=>p.s||!/^(Ado \d|Nouveau)$/.test(p.name)).sort((a,b)=>b.s-a.s)};
 }
 const sbHead=()=>({apikey:SB.key,Authorization:"Bearer "+SB.key});
+async function listFiles(){
+  const files=[];
+  for(let offset=0;;offset+=500){
+    const r=await fetch(SB.url+"/storage/v1/object/list/"+SB.bucket,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},sbHead()),body:JSON.stringify({prefix:code,limit:500,offset,sortBy:{column:"created_at",order:"asc"}})});
+    if(!r.ok)throw new Error("liste");
+    const page=await r.json();files.push(...page);
+    if(page.length<500)return files;
+  }
+}
+/* remise à zéro familiale : un marqueur pts_all_reset_heure ; chaque téléphone s'efface en le découvrant */
+function wipe(at){
+  const f=fresh();
+  S=Object.assign(f,{players:S.players,me:S.me,epoch:at});
+  shared.forEach(x=>URL.revokeObjectURL(x.url));shared=[];save();
+  if(dlg.open)dlg.close();render();
+}
+async function applyReset(){
+  const at=Math.max(0,...(await listFiles()).map(o=>o.name).filter(n=>n.startsWith("pts_all_reset_")).map(n=>+n.split("_")[3]));
+  if(at>S.epoch)wipe(at);
+}
+async function resetFamily(){
+  if(!confirm("Remettre à zéro la partie de TOUTE la famille ? Quêtes, points et album seront vidés sur tous les téléphones."))return;
+  const at=Date.now();
+  try{await send("pts_all_reset_"+at+"_0_.jpg",await dot());}
+  catch(e){alert("Impossible sans réseau et sans code famille. Rien n'a été effacé.");return;}
+  wipe(at);alert("C'est reparti de zéro. Les autres téléphones se videront à leur prochaine ouverture avec du réseau.");
+}
 async function sync(){
   if(!SB.key||!code)return;
   if(syncing){again=true;return;}
   syncing=true;
   try{
+    await applyReset();
     for(const id of Object.keys(S.photos)){
       if(S.sent[id])continue;
       const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(S.photos[id])).blob();
@@ -246,16 +274,11 @@ async function sync(){
       S.sent[id]=1;save();
     }
     await sendScores();
-    const files=[];
-    for(let offset=0;;offset+=500){
-      const r=await fetch(SB.url+"/storage/v1/object/list/"+SB.bucket,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},sbHead()),body:JSON.stringify({prefix:code,limit:500,offset,sortBy:{column:"created_at",order:"asc"}})});
-      if(!r.ok)throw new Error("liste");
-      const page=await r.json();files.push(...page);
-      if(page.length<500)break;
-    }
+    const files=await listFiles();
     S.remote=files.map(o=>o.name).filter(n=>n.startsWith("pts_"));save();
     header();if(tab==="rank")render();
     for(const o of files){
+      if(Date.parse(o.created_at||"")<S.epoch-5000)continue;
       const [id,dev,who]=o.name.replace(/\.jpg$/,"").split("_");
       if(dev===S.device||!byId(id)||shared.some(x=>x.name===o.name))continue;
       const img=await fetch(SB.url+"/storage/v1/object/authenticated/"+SB.bucket+"/"+code+"/"+o.name,{headers:sbHead()});
@@ -273,7 +296,7 @@ const KEY="mission-madrid-v1";
 const fresh=()=>({players:[
   {id:"p1",name:"Ado 1",age:"",av:"🦊",baby:false},{id:"p2",name:"Ado 2",age:"",av:"🐼",baby:false},
   {id:"p3",name:"Ado 3",age:"",av:"🦁",baby:false},{id:"p4",name:"La petite",age:2,av:"🦄",baby:true}],
-  me:null,done:{},open:{},photos:{},sent:{},remote:[],dropped:[],device:Math.random().toString(36).slice(2,8),tries:{},last:null});
+  me:null,done:{},open:{},photos:{},sent:{},remote:[],dropped:[],epoch:0,device:Math.random().toString(36).slice(2,8),tries:{},last:null});
 let S=fresh();
 try{const v=localStorage.getItem(KEY);if(v)S=Object.assign(fresh(),JSON.parse(v));}catch(e){}
 let warned=false;
@@ -300,10 +323,11 @@ function chooseMe(){
 }
 function header(){
   const me=mine();document.getElementById("me").textContent=me?me.av+" "+me.name+" · changer":"Qui es-tu ?";
-  const t=board().total;let i=0;LEVELS.forEach((l,k)=>{if(t>=l[0])i=k;});
+  const b=board(),t=b.total;let i=0;LEVELS.forEach((l,k)=>{if(t>=l[0])i=k;});
   const next=LEVELS[i+1];
   document.getElementById("lvl").textContent="Niveau : "+LEVELS[i][1];
-  document.getElementById("pts").textContent=t+" pts"+(next?" · encore "+(next[0]-t):"");
+  const moi=me?(b.rank.find(x=>norm(x.name)===norm(me.name))||{s:0}).s:null;
+  document.getElementById("pts").textContent=(me?"Toi "+moi+" · ":"")+"Famille "+t+" pts";
   document.getElementById("barfill").style.width=(next?Math.round((t-LEVELS[i][0])/(next[0]-LEVELS[i][0])*100):100)+"%";
 }
 function meta(q){
@@ -343,7 +367,8 @@ const views={
       .concat([["🎨","Guernica",got("finale")]]);
     return `<h2>Classement</h2><div class="card">${b.rank.map((x,i)=>`<div class="rank"><b>${i+1}</b><span style="font-size:1.6rem">${x.av}</span><span>${esc(x.name)}</span><b>${x.s}</b></div>`).join("")}</div>
     <p class="cap">${SB.key&&code?"Classement de toute la famille. "+(syncMsg||"Synchronisation…")+" Écrivez les prénoms de la même façon sur chaque téléphone.":"Classement de ce téléphone seulement : saisis le code famille dans l'onglet Équipe."}</p>
-    <h2>Badges de la famille</h2><div class="badges">${B.map(b=>`<div class="badge${b[2]?"":" off"}"><span>${b[0]}</span>${b[1]}</div>`).join("")}</div>`;
+    <h2>Badges de la famille</h2><div class="badges">${B.map(b=>`<div class="badge${b[2]?"":" off"}"><span>${b[0]}</span>${b[1]}</div>`).join("")}</div>
+    ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}`;
   },
   team(){
     return `<h2>L'équipe</h2>${S.players.map(p=>`<div class="card" data-player="${p.id}">
@@ -355,7 +380,8 @@ const views={
     <button class="btn" data-act="add">Ajouter un joueur</button>
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"Photos, prénoms et points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
-    <button class="btn" data-act="reset">Remettre la partie à zéro</button>
+    <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
+    ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
   }
 };
@@ -400,10 +426,10 @@ const feedback=t=>{const f=document.getElementById("fb");f.hidden=false;f.textCo
 function claim(q,extra){
   const baby=q.type==="baby",pool=S.players.filter(p=>!!p.baby===baby);
   const list=pool.length?pool:S.players;
-  let sel=list.filter(p=>S.me?p.id===S.me:!S.last||S.last.includes(p.id)).map(p=>p.id);
-  if(baby||!sel.length)sel=list.map(p=>p.id);
+  /* par défaut : seulement le joueur de ce téléphone, les autres se cochent à la main */
+  const sel=baby?list.map(p=>p.id):list.filter(p=>p.id===S.me).map(p=>p.id);
   const pts=q.final?30:(S.tries[q.id]?Math.ceil(PTS[q.type]/2):PTS[q.type]);
-  dlg.innerHTML=`<h3>Bravo ! +${pts} pts</h3>${extra?`<p>${extra}</p>`:""}${q.why?`<div class="fb">${q.why}</div>`:""}<p>Qui a réussi ?</p>
+  dlg.innerHTML=`<h3>Bravo ! +${pts} pts</h3>${extra?`<p>${extra}</p>`:""}${q.why?`<div class="fb">${q.why}</div>`:""}<p>Qui a participé ? Chaque joueur coché reçoit les points.</p>
   <div class="who">${S.players.map(p=>`<button type="button" data-who="${p.id}" aria-pressed="${sel.includes(p.id)}">${p.av} ${esc(p.name)}</button>`).join("")}</div>
   <button class="btn go" data-act="claim" data-pts="${pts}">Marquer les points</button>`;
   party();
@@ -440,6 +466,7 @@ document.addEventListener("click",e=>{
   switch(t.dataset.act){
     case "close":dlg.close();break;
     case "who":chooseMe();break;
+    case "resetall":resetFamily();break;
     case "sync":syncMsg="";render();sync();break;
     case "here":S.open[q.id]=1;save();render();openQuest(q);break;
     case "hint":feedback("Indice : "+q.hint);break;
@@ -463,7 +490,7 @@ document.addEventListener("click",e=>{
       if(won)alert("BINGO ! +"+won+" pts de bonus");break;
     }
     case "add":S.players.push({id:"p"+Date.now(),name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});save();render();break;
-    case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){{const old=S.dropped.concat(S.device);S=fresh();S.dropped=old;}shared=[];save();sync();tab="quests";render();startGeo();chooseMe();}break;
+    case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){{const old=S.dropped.concat(S.device),ep=S.epoch;S=fresh();S.dropped=old;S.epoch=ep;}shared=[];save();sync();tab="quests";render();startGeo();chooseMe();}break;
   }
 });
 document.addEventListener("submit",e=>{
