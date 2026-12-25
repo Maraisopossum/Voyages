@@ -390,7 +390,8 @@ const views={
       return `<h2>${d.date} · ${d.t}</h2><div class="grid">${ph.map(q=>`<figure><img src="${S.photos[q.id]}" alt="${q.t}" data-zoom><figcaption>${q.t}</figcaption></figure>`).join("")}${others.map(x=>`<figure><img src="${x.url}" alt="${byId(x.id).t}" data-zoom><figcaption>${byId(x.id).t} · ${x.who?esc(x.who):"autre téléphone"}</figcaption></figure>`).join("")}</div>${other.length?`<p class="cap">Aussi réussi : ${other.map(q=>q.t).join(", ")}.</p>`:""}`;
     }).join("");
     const state=!SB.key?"":`<p class="cap">${code?syncMsg||"Synchronisation…":"Saisis le code famille dans l'onglet Équipe pour partager les photos."}</p>${code?'<button class="btn" data-act="sync">Actualiser l\'album commun</button>':""}`;
-    return state+(blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>');
+    const all=blocks.includes("data-zoom")?'<button class="btn go" data-act="saveall">Enregistrer toutes les photos</button>':"";
+    return state+all+(blocks||'<h2>Album</h2><p>Vos souvenirs apparaîtront ici après la première quête.</p>');
   },
   rank(){
     const b=board(),got=id=>!!b.quests[id];
@@ -414,7 +415,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 9 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 10 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -491,8 +492,17 @@ function zoom(i){
   openId=null;
   dlg.innerHTML=`<button class="x" data-act="close" aria-label="Fermer">✕</button><h3>${esc(cap)}</h3><img class="photo" src="${im.src}" alt="${esc(cap)}">
   <div class="grid"><button class="btn" data-zstep="-1">‹ Précédente</button><button class="btn" data-zstep="1">Suivante ›</button></div>
-  <a class="btn go" download="mission-madrid-${zoomAt+1}.jpg" href="${im.src}">Enregistrer la photo</a>`;
+  <button class="btn go" data-act="savepic">Enregistrer la photo</button><p class="cap">Dans le menu qui s'ouvre, choisis « Enregistrer l'image ».</p>`;
   if(!dlg.open)dlg.showModal();
+}
+
+/* enregistre des photos : menu de partage du téléphone (vers la galerie), sinon téléchargement */
+async function savePics(urls){
+  const files=await Promise.all(urls.map(async(u,i)=>new File([await (await fetch(u)).blob()],"mission-madrid-"+(i+1)+".jpg",{type:"image/jpeg"})));
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files});return;}catch(e){if(e.name==="AbortError")return;}
+  }
+  files.forEach(f=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);});
 }
 
 /* --- événements --- */
@@ -517,6 +527,8 @@ document.addEventListener("click",e=>{
     case "who":chooseMe();break;
     case "pushteam":S.players.forEach(p=>S.edits[p.id]=Date.now());save();syncMsg="";render();sync();break;
     case "resetall":resetFamily();break;
+    case "savepic":savePics([dlg.querySelector("img.photo").src]);break;
+    case "saveall":savePics([...view.querySelectorAll("img[data-zoom]")].map(i=>i.src));break;
     case "sync":syncMsg="";render();sync();break;
     case "here":S.open[q.id]=1;save();render();openQuest(q);break;
     case "hint":feedback("Indice : "+q.hint);break;
