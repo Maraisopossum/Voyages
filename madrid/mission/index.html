@@ -50,6 +50,11 @@ input[type=text],input[type=number],select{width:100%;border:2px solid var(--rul
 .who{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
 .who button{border:2px solid var(--rule);background:var(--paper);padding:.35rem .7rem;cursor:pointer}
 .who button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.bingo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.bingo button{border:2px solid var(--rule);background:var(--panel);aspect-ratio:1;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 .9rem/1.1 var(--ff-d);cursor:pointer;overflow:hidden;min-width:0}
+.bingo span{font-size:1.9rem;line-height:1.1}
+.bingo img{width:100%;height:60%;object-fit:cover}
+.bingo .done{background:var(--ok);color:#fff}
 .big{font-size:5rem;text-align:center;line-height:1.2}
 .es{font:700 1.7rem/1.15 var(--ff-d);margin:.5rem 0}
 .meas{font:700 3rem var(--ff-d);text-align:center;font-variant-numeric:tabular-nums}
@@ -151,9 +156,30 @@ const BABY=[
  [4,"b4a","estanque","🦆","Trouve un canard"],[4,"b4b","estanque","🚣","Montre un bateau"],[4,"b4c","prado","🐶","Trouve un chien"],
  [5,"b5a","reina","🐴","Montre le cheval"],[5,"b5b","antonm","🍎","Trouve une pomme"],[5,"b5c",null,"✈️","Montre un avion"]
 ].map(([d,id,p,img,t])=>({id,d,p,img,t,type:"baby"}));
-const ALL=Q.concat(BABY);
-const ICON={quiz:"❓",riddle:"🔑",photo:"📸",hunt:"🔍",es:"💬",measure:"📏",baby:"⭐"};
-const PTS={quiz:10,riddle:10,photo:15,hunt:15,es:15,measure:15,baby:5};
+/* bingo photo : une grille de 3 × 3 par jour, sans GPS */
+const GRIDS=[
+ "🎅 Un Père Noël ou un lutin|🚕 Un taxi blanc à bande rouge|🗿 Une statue vivante|🥖 Des churros|🎄 Un sapin illuminé|🪧 Une plaque de rue en céramique|🚇 Une entrée de métro|🐻 Un ours|🤡 Une perruque rigolote",
+ "🎩 Un drôle de chapeau|📻 Un très vieil objet|🎸 Un musicien de rue|💂 Un uniforme|🛡️ Un blason|🐕 Un chien habillé ou pas|🌇 Le coucher de soleil|🍖 Un jambon pendu|⛲ Une fontaine",
+ "👕 Un maillot de foot|🦁 Un lion en pierre|🇪🇸 Un drapeau espagnol|🚌 Un bus bleu|🔴 Une tenue toute rouge|🕰️ Une grande horloge|🚲 Un vélo|👼 Une statue sur un toit|⚽ Un ballon",
+ "🦆 Un canard|🚣 Une barque|🦜 Un oiseau vert|🐎 Une statue à cheval|✒️ Des mots écrits au sol|🍤 Des tapas|🌿 Un mur de plantes|🚪 Une porte géante|🌰 Un vendeur de marrons",
+ "✈️ Un avion|🧳 Une valise à roulettes|🍊 Un étal de fruits|🖼️ Une affiche d'expo|🗺️ Un plan du métro|🤳 Toute l'équipe en photo|🥪 Un bocadillo|🐦 Un pigeon|👋 Le mot « Salida » ou « Adiós »"
+];
+const BINGO=GRIDS.flatMap((g,i)=>g.split("|").map((c,k)=>{const sp=c.indexOf(" ");return {id:"g"+(i+1)+"c"+k,d:i+1,p:null,type:"bingo",img:c.slice(0,sp),t:c.slice(sp+1),txt:"Trouve-le et prends-le en photo."};}));
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const BONUS=DAYS.flatMap(d=>LINES.map((l,k)=>({id:"g"+d.n+"l"+k,d:d.n,type:"line",t:"Ligne de bingo",cells:l,pts:5}))
+  .concat({id:"g"+d.n+"full",d:d.n,type:"line",t:"Carton plein",cells:[0,1,2,3,4,5,6,7,8],pts:20}));
+const ALL=Q.concat(BABY,BINGO,BONUS);
+/* ajoute les bonus gagnés et renvoie leurs points */
+function lines(day){
+  let won=0;
+  BONUS.filter(b=>b.d===day&&!S.done[b.id]).forEach(b=>{
+    const cells=b.cells.map(k=>S.done["g"+day+"c"+k]);
+    if(cells.every(Boolean)){S.done[b.id]={who:[...new Set(cells.flatMap(c=>c.who))],pts:b.pts,at:Date.now()};won+=b.pts;}
+  });
+  return won;
+}
+const ICON={quiz:"❓",riddle:"🔑",photo:"📸",hunt:"🔍",es:"💬",measure:"📏",baby:"⭐",bingo:"📸"};
+const PTS={quiz:10,riddle:10,photo:15,hunt:15,es:15,measure:15,baby:5,bingo:5};
 const LEVELS=[[0,"Touriste"],[60,"Éclaireur"],[150,"Détective"],[260,"Professeur"],[380,"Légende de Madrid"]];
 const AVATARS=["🦊","🐼","🦁","🐸","🦄","🐯","🐨","🐙","🦉","🐰","🚒","🚑"];
 
@@ -296,6 +322,8 @@ const views={
     <h2>${d.t}</h2>
     ${geoErr?'<p class="fb">GPS indisponible : ouvre les quêtes avec le bouton « Je suis sur place ».</p>':""}
     ${Q.filter(q=>q.d===day).map(questCard).join("")}
+    <h2>Bingo photo</h2><p class="cap">5 pts par case, +5 par ligne, +20 pour le carton plein.</p>
+    <div class="bingo">${BINGO.filter(q=>q.d===day).map(q=>`<button data-q="${q.id}" class="${S.done[q.id]?"done":""}">${S.photos[q.id]?`<img src="${S.photos[q.id]}" alt="">`:`<span aria-hidden="true">${q.img}</span>`}${q.t}${S.done[q.id]?" ✓":""}</button>`).join("")}</div>
     ${hasBaby?"<h2>Pour la petite</h2>"+BABY.filter(q=>q.d===day).map(questCard).join(""):""}`;
   },
   album(){
@@ -358,7 +386,7 @@ function openQuest(q){
     if(q.type==="quiz"||q.type==="riddle")h+=`<button class="btn sm" data-act="hint">Un indice</button><div class="fb" id="fb" hidden></div>`;
     if(q.type==="hunt")h+=q.items.map(x=>`<label class="chk"><input type="checkbox" data-hunt>${x}</label>`).join("")+`<button class="btn go" data-act="ok" id="huntok" disabled>Tout trouvé !</button>`;
     if(q.type==="es")h+=`<p class="es" lang="es">${q.es}</p><p>${q.fr}</p><p class="cap">Prononce : ${q.say}</p>${"speechSynthesis" in window?'<button class="btn" data-act="speak">🔊 Écouter</button>':""}<button class="btn go" data-act="ok">Je l'ai dit à voix haute !</button>`;
-    if(q.type==="photo")h+=`<label class="btn go">📸 Prendre la photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label><div id="prev"></div>`;
+    if(q.type==="photo"||q.type==="bingo")h+=`<label class="btn go">📸 Prendre la photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label><div id="prev"></div>`;
     if(q.type==="measure")h+=`<p class="meas" id="alt">${altText()}</p><button class="btn go" data-act="measure">Noter cette mesure</button><p class="cap">Pas de mesure ? Tape l'altitude lue dans une appli boussole.</p><input type="number" id="manual" inputmode="numeric" placeholder="Altitude en mètres" aria-label="Altitude en mètres"><div class="fb" id="fb" hidden></div>`;
     if(q.type==="baby")h+=`<p>Un parent vérifie, puis appuie ici.</p><button class="btn go" data-act="ok">👨‍👩‍👧 Parent : c'est trouvé !</button>`;
   }
@@ -429,8 +457,10 @@ document.addEventListener("click",e=>{
       const who=[...dlg.querySelectorAll('[data-who][aria-pressed="true"]')].map(b=>b.dataset.who);
       if(!who.length){alert("Choisis au moins un joueur.");break;}
       S.done[q.id]={who,pts:+t.dataset.pts,at:Date.now()};
-      if(q.type!=="baby")S.last=who;
-      save();dlg.close();render();party();sync();break;
+      if(q.type!=="baby"&&q.type!=="bingo")S.last=who;
+      const won=q.type==="bingo"?lines(q.d):0;
+      save();dlg.close();render();party();sync();
+      if(won)alert("BINGO ! +"+won+" pts de bonus");break;
     }
     case "add":S.players.push({id:"p"+Date.now(),name:"Nouveau",age:"",av:AVATARS[S.players.length%AVATARS.length],baby:false});save();render();break;
     case "reset":if(confirm("Effacer toutes les quêtes, les photos, les points et les profils de ce téléphone ?")){{const old=S.dropped.concat(S.device);S=fresh();S.dropped=old;}shared=[];save();sync();tab="quests";render();startGeo();chooseMe();}break;
