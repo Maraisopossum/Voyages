@@ -157,7 +157,7 @@ const AVATARS=["🦊","🐼","🦁","🐸","🦄","🐯","🐨","🐙","🦉","�
 
 /* --- album commun (Supabase, espace privé) : la clé « publishable » est faite pour être publique,
    c'est le code famille, saisi sur chaque téléphone et absent du dépôt, qui protège les photos --- */
-const SB={url:"https://ffiowczdhwudkmailhtp.supabase.co",key:"",bucket:"mission-madrid"};
+const SB={url:"https://ffiowczdhwudkmailhtp.supabase.co",key:"sb_publishable_vauQV7ZjKVu4sFNgUKX28A_iLGNTNuF",bucket:"mission-madrid"};
 const CODEKEY="mission-madrid-code";
 let code="";
 try{const h=location.hash.match(/code=([a-z0-9]+)/i);if(h){localStorage.setItem(CODEKEY,h[1].toLowerCase());history.replaceState(null,"",location.pathname);}code=localStorage.getItem(CODEKEY)||"";}catch(e){}
