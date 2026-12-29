@@ -142,7 +142,6 @@ const Q=[
  {id:"lettres",d:4,p:"santaana",type:"photo",r:150,t:"Les mots sur le sol",txt:"Dans la Calle de las Huertas, des phrases d'écrivains sont incrustées dans le pavé. Photographies-en une.",why:"C'est le quartier des Lettres : Cervantès et Lope de Vega y ont vécu."},
  {id:"menines",off:true,d:4,p:"prado",type:"riddle",r:120,t:"Les Ménines",txt:"Dans Les Ménines de Velázquez, quel animal est couché au premier plan ? (Pas de photo dans le musée.)",a:["chien","un chien","le chien","perro","mastin"],hint:"Il aboie.",why:"Un gros chien, un mâtin. Un enfant lui pose le pied dessus."},
  {id:"mai",off:true,d:4,p:"prado",type:"quiz",r:120,t:"Le 3 mai",txt:"Dans le Tres de Mayo de Goya, de quelle couleur est la chemise de l'homme qui lève les bras ?",c:["Rouge","Blanche","Noire"],ok:1,hint:"Elle attire toute la lumière.",why:"Blanche. Goya montre l'exécution de Madrilènes par les soldats de Napoléon, en 1808."},
- {id:"barque",off:true,d:4,p:"estanque",type:"photo",r:150,t:"À l'abordage",txt:"Depuis une barque, photographie l'autre barque de la famille (ou le grand monument au bord de l'eau).",why:"Le monument est celui du roi Alphonse XII."},
  {id:"ange",d:4,p:"angel",type:"measure",r:80,t:"666 mètres ?",txt:"On raconte que l'Ange déchu est à 666 mètres d'altitude. Vérifie avec le téléphone, au pied de la fontaine.",why:"Le GPS est peu précis en hauteur (souvent ±20 m). Certains téléphones, surtout Android, affichent environ 50 m de trop : ils ne mesurent pas depuis le niveau de la mer."},
 
  /* remplacent le Prado et les barques ; les anciennes (off) restent visibles si elles sont déjà réussies */
@@ -356,6 +355,10 @@ try{const v=localStorage.getItem(KEY);if(v)S=Object.assign(fresh(),JSON.parse(v)
 let warned=false;
 try{if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){if(!warned){warned=true;alert("Impossible d'enregistrer sur ce téléphone (mémoire pleine ou navigation privée). La partie continue, mais elle sera perdue si la page se ferme.");}return false;}}
+/* quête annulée pour tout le monde (triche) : points et photo effacés du téléphone. N'étant plus dans la liste,
+   elle ne compte plus non plus quand elle vient d'un autre téléphone. */
+const VOID=["barque"];
+if(VOID.some(id=>S.done[id]||S.photos[id])){VOID.forEach(id=>{delete S.done[id];delete S.photos[id];delete S.sent[id];delete S.sent["pts:"+id];});save();}
 
 /* --- état d'affichage --- */
 const today=new Date(),iso=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
@@ -441,7 +444,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 14 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 15 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
