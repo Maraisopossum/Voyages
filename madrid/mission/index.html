@@ -366,7 +366,35 @@ let tab="quests",day=(DAYS.find(d=>d.iso===iso)||DAYS[0]).n,pos=null,geoErr=fals
 const view=document.getElementById("view"),dlg=document.getElementById("dlg");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-const byId=id=>ALL.find(q=>q.id===id);
+/* finale « chrono mystère » : une quête par joueur (chrono-<joueur>), pour que chacun ait son propre score */
+const byId=id=>ALL.find(q=>q.id===id)||(/^chrono-/.test(id)?{id,d:5,type:"chrono",t:"Le chrono mystère"}:undefined);
+let chronoStart=0,chronoId="";
+const chronoScore=p=>board().quests["chrono-"+p.id];
+function chronoDialog(html){dlg.innerHTML=`<button class="x" data-act="close" aria-label="Fermer">✕</button><h3>⏱️ Le chrono mystère</h3>`+html;if(!dlg.open)dlg.showModal();}
+function chronoMenu(){
+  openId=null;
+  chronoDialog(`<p>Arrête le chrono à <b>10 secondes</b> pile, sans le voir. Un seul essai par joueur. 50 pts au maximum, 2 pts de moins par dixième de seconde d'écart.</p><p>Qui joue ?</p>${S.players.map(p=>{const s=chronoScore(p);return s===undefined?`<button class="btn" data-chrono="${p.id}">${p.av} ${esc(p.name)}</button>`:`<p class="cap">${p.av} ${esc(p.name)} : ${s} pts</p>`;}).join("")}`);
+}
+function chronoStep(v){
+  if(v==="stop"){
+    if(!chronoStart)return;
+    const sec=(performance.now()-chronoStart)/1000,d=S.done[chronoId];chronoStart=0;
+    if(!d)return;
+    d.pts=Math.max(0,50-Math.round(Math.abs(sec-10)*20));save();render();party();sync();
+    chronoDialog(`<p class="meas">${sec.toFixed(2).replace(".",",")} s</p><p>Écart : ${Math.abs(sec-10).toFixed(2).replace(".",",")} s · <b>${d.pts} pts</b></p><button class="btn go" data-chrono="menu">Joueur suivant</button>`);
+    return;
+  }
+  if(v==="menu"){chronoMenu();return;}
+  const p=S.players.find(x=>x.id===v);if(!p||chronoScore(p)!==undefined)return;
+  chronoDialog(`<p>${p.av} <b>${esc(p.name)}</b>, prêt ? Dès que tu démarres, l'essai compte : fermer la fenêtre donne 0 pt.</p><button class="btn go" data-go="${p.id}">Démarrer</button>`);
+}
+function chronoGo(pid){
+  chronoId="chrono-"+pid;
+  if(S.done[chronoId])return;
+  S.done[chronoId]={who:[pid],pts:0,at:Date.now()};save();
+  chronoDialog(`<p class="meas">??,?? s</p><p>Compte dans ta tête…</p><button class="btn go" data-chrono="stop">STOP</button>`);
+  chronoStart=performance.now();
+}
 function dist(a,b){const r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r,s=Math.sin(x/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(s));}
 const metres=q=>pos&&q.p?dist([pos.latitude,pos.longitude],P[q.p]):null;
 const locked=q=>!!q.from&&Date.now()<Date.parse(q.from)&&!S.done[q.id];
@@ -404,6 +432,7 @@ const views={
   quests(){
     const d=DAYS[day-1],hasBaby=S.players.some(p=>p.baby);
     return `<div class="days">${DAYS.map(x=>`<button data-day="${x.n}" style="--c:var(--d${x.n})" aria-pressed="${x.n===day}">J${x.n}<small>${x.date}</small></button>`).join("")}</div>
+    <button class="q" data-chrono="menu" style="--c:var(--d5)"><span class="ic">⏱️</span><span class="tx"><b>Finale : le chrono mystère</b><span class="m">Pour départager les joueurs</span></span></button>
     <h2>${d.t}</h2>
     ${geoErr?'<p class="fb">GPS indisponible : ouvre les quêtes avec le bouton « Je suis sur place ».</p>':""}
     ${Q.filter(q=>q.d===day&&!q.from&&listed(q)).map(questCard).join("")}
@@ -444,7 +473,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 15 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 16 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -582,6 +611,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.day){day=+t.dataset.day;render();return;}
   if(t.dataset.zoom!==undefined){zoom([...view.querySelectorAll("img[data-zoom]")].indexOf(t));return;}
   if(t.dataset.zstep){zoom(zoomAt+ +t.dataset.zstep);return;}
+  if(t.dataset.chrono){chronoStep(t.dataset.chrono);return;}
+  if(t.dataset.go){chronoGo(t.dataset.go);return;}
   if(t.dataset.q){openQuest(byId(t.dataset.q));return;}
   if(t.dataset.del){if(S.players.length>1&&confirm("Retirer ce joueur et ses points ?")){S.players=S.players.filter(p=>p.id!==t.dataset.del);render();teamChanged(t.dataset.del);}return;}
   if(t.dataset.me){const p=S.players.find(x=>x.id===t.dataset.me),n=document.getElementById("myname").value.trim();S.me=p.id;if(n&&n!==p.name){p.name=n;S.edits[p.id]=Date.now();}save();dlg.close();render();sync();return;}
