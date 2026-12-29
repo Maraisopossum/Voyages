@@ -189,15 +189,20 @@ const SB={url:"https://ffiowczdhwudkmailhtp.supabase.co",key:"sb_publishable_vau
 const CODEKEY="mission-madrid-code";
 let code="";
 try{const h=location.hash.match(/code=([a-z0-9]+)/i);if(h){localStorage.setItem(CODEKEY,h[1].toLowerCase());history.replaceState(null,"",location.pathname);}code=localStorage.getItem(CODEKEY)||"";}catch(e){}
-let shared=[],syncMsg="",syncing=false,again=false;
+let shared=[],syncMsg="",syncing=false,again=false,step="";
 /* Scores communs : l'espace n'accepte que l'ajout d'images, chaque quête réussie est donc un mini fichier
    pts_téléphone_quête_heure_points_prénoms.jpg (prénoms en hexadécimal). Le plus récent l'emporte. */
 const hex=t=>[...new TextEncoder().encode(t)].map(b=>b.toString(16).padStart(2,"0")).join("");
 const unhex=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));
+/* cause d'un refus : code HTTP et explication du serveur, sans caractères HTML */
+async function refusal(r){
+  let t="";try{t=await r.text();const j=JSON.parse(t);t=j.message||j.error||t;}catch(e){}
+  return new Error(("HTTP "+r.status+" "+t).replace(/[<>&"']/g,"").slice(0,90).trim());
+}
+const cause=e=>String(e&&e.message||e).replace(/[<>&"']/g,"").slice(0,90);
 async function send(name,blob){
   const r=await fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+code+"/"+name,{method:"POST",headers:Object.assign({"Content-Type":"image/jpeg"},sbHead()),body:blob});
-  const err=r.ok?"":await r.text();
-  if(!r.ok&&!/Duplicate|already exists/i.test(err))throw new Error("refus");
+  if(!r.ok&&!/Duplicate|already exists/i.test(await r.clone().text()))throw await refusal(r);
 }
 const dot=()=>new Promise(res=>{const c=document.createElement("canvas");c.width=c.height=1;c.toBlob(res,"image/jpeg");});
 const namesOf=d=>S.players.filter(p=>d.who.includes(p.id)).map(p=>p.name);
@@ -238,7 +243,7 @@ async function listFiles(){
   const files=[];
   for(let offset=0;;offset+=500){
     const r=await fetch(SB.url+"/storage/v1/object/list/"+SB.bucket,{method:"POST",headers:Object.assign({"Content-Type":"application/json"},sbHead()),body:JSON.stringify({prefix:code,limit:500,offset,sortBy:{column:"created_at",order:"asc"}})});
-    if(!r.ok)throw new Error("liste");
+    if(!r.ok)throw await refusal(r);
     const page=await r.json();files.push(...page);
     if(page.length<500)return files;
   }
@@ -298,18 +303,24 @@ async function sync(){
   if(!SB.key||!code)return;
   if(syncing){again=true;return;}
   syncing=true;
+  let failed=0,why="";
   try{
-    await syncTeam(await applyReset());
+    step="lecture de l'album";const before=await applyReset();
+    step="envoi de l'équipe";await syncTeam(before);
     for(const id of Object.keys(S.photos)){
       if(S.sent[id])continue;
-      const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(await getBig(id))).blob();
-      await send(name,blob);
-      S.sent[id]=1;save();
+      /* une photo illisible ou refusée ne bloque pas les autres ; elle sera retentée */
+      try{
+        const who=(mine()?mine().name:"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9-]+/g,"-"),name=id+"_"+S.device+(who?"_"+who:"")+".jpg",blob=await (await fetch(await getBig(id))).blob();
+        await send(name,blob);
+        S.sent[id]=1;save();
+      }catch(e){failed++;why=cause(e);}
     }
-    await sendScores();
-    const files=await listFiles();
+    step="envoi des points";await sendScores();
+    step="lecture de l'album";const files=await listFiles();
     S.remote=files.map(o=>o.name).filter(n=>n.startsWith("pts_"));save();
     header();if(tab==="rank")render();
+    step="réception des photos";
     for(const o of files){
       if(Date.parse(o.created_at||"")<S.epoch-5000)continue;
       const [id,dev,who]=o.name.replace(/\.jpg$/,"").split("_");
@@ -317,8 +328,8 @@ async function sync(){
       const img=await fetch(SB.url+"/storage/v1/object/authenticated/"+SB.bucket+"/"+code+"/"+o.name,{headers:sbHead()});
       if(img.ok)shared.push({name:o.name,id,who,url:URL.createObjectURL(await img.blob())});
     }
-    syncMsg="Album commun à jour.";
-  }catch(e){syncMsg="Album commun injoignable : vérifie le réseau et le code famille. Les photos partiront plus tard.";}
+    syncMsg=failed?failed+" photo(s) non envoyée(s), le reste est à jour. Cause : "+why+".":"Album commun à jour.";
+  }catch(e){syncMsg="Album commun injoignable : vérifie le réseau et le code famille. Les photos partiront plus tard. Étape : "+step+". Cause : "+cause(e)+"."+(failed?" "+failed+" photo(s) non envoyée(s) : "+why+".":"");}
   syncing=false;
   if(tab==="album"||tab==="rank"||(tab==="team"&&!view.contains(document.activeElement&&document.activeElement.matches("input,select")?document.activeElement:null)))render();
   if(again){again=false;sync();}
@@ -415,7 +426,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 11 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 12 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
