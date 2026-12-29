@@ -110,13 +110,14 @@ const P={
  cascorro:[40.41080,-3.70700,"Cascorro"],rastro:[40.40640,-3.70870,"Rastro"],palacio:[40.41730,-3.71380,"Palais royal"],debod:[40.42400,-3.71770,"Temple de Debod"],
  bancoesp:[40.41857,-3.69445,"Banco de España"],cibeles:[40.41930,-3.69310,"Cibeles"],csic:[40.44070,-3.68780,"CSIC, Serrano 117"],fomento:[40.44470,-3.69250,"Nuevos Ministerios"],bernabeu:[40.45380,-3.68850,"Bernabéu"],
  santaana:[40.41470,-3.70060,"Santa Ana, Huertas"],prado:[40.41390,-3.69170,"Prado"],estanque:[40.41800,-3.68330,"Estanque du Retiro"],angel:[40.40960,-3.68250,"Ángel Caído"],
+ palcala:[40.41998,-3.68875,"Puerta de Alcalá"],neptuno:[40.41530,-3.69400,"Fontaine de Neptune"],
  antonm:[40.41180,-3.69900,"Antón Martín"],reina:[40.40820,-3.69450,"Reina Sofía"]
 };
 const DAYS=[
  {n:1,date:"Sam. 26",iso:"2026-12-26",t:"Lumières de Noël"},
  {n:2,date:"Dim. 27",iso:"2026-12-27",t:"Rastro et Palais"},
  {n:3,date:"Lun. 28",iso:"2026-12-28",t:"La route du Professeur"},
- {n:4,date:"Mar. 29",iso:"2026-12-29",t:"Prado et Retiro"},
+ {n:4,date:"Mar. 29",iso:"2026-12-29",t:"Retiro et soirée"},
  {n:5,date:"Mer. 30",iso:"2026-12-30",t:"Guernica"}
 ];
 /* r : rayon GPS en mètres (60 par défaut, plus large pour les grands lieux) */
@@ -139,10 +140,19 @@ const Q=[
  {id:"inocente",d:3,p:"fomento",type:"es",r:120,t:"¡Inocente!",es:"¡Inocente, inocente!",fr:"C'est ce qu'on crie après une farce, le 28 décembre.",say:"i-no-SÈNE-té",why:"Le 28 décembre, jour des Saints Innocents, est le « poisson d'avril » espagnol. Fais une farce (gentille) et crie la formule."},
 
  {id:"lettres",d:4,p:"santaana",type:"photo",r:150,t:"Les mots sur le sol",txt:"Dans la Calle de las Huertas, des phrases d'écrivains sont incrustées dans le pavé. Photographies-en une.",why:"C'est le quartier des Lettres : Cervantès et Lope de Vega y ont vécu."},
- {id:"menines",d:4,p:"prado",type:"riddle",r:120,t:"Les Ménines",txt:"Dans Les Ménines de Velázquez, quel animal est couché au premier plan ? (Pas de photo dans le musée.)",a:["chien","un chien","le chien","perro","mastin"],hint:"Il aboie.",why:"Un gros chien, un mâtin. Un enfant lui pose le pied dessus."},
- {id:"mai",d:4,p:"prado",type:"quiz",r:120,t:"Le 3 mai",txt:"Dans le Tres de Mayo de Goya, de quelle couleur est la chemise de l'homme qui lève les bras ?",c:["Rouge","Blanche","Noire"],ok:1,hint:"Elle attire toute la lumière.",why:"Blanche. Goya montre l'exécution de Madrilènes par les soldats de Napoléon, en 1808."},
- {id:"barque",d:4,p:"estanque",type:"photo",r:150,t:"À l'abordage",txt:"Depuis une barque, photographie l'autre barque de la famille (ou le grand monument au bord de l'eau).",why:"Le monument est celui du roi Alphonse XII."},
+ {id:"menines",off:true,d:4,p:"prado",type:"riddle",r:120,t:"Les Ménines",txt:"Dans Les Ménines de Velázquez, quel animal est couché au premier plan ? (Pas de photo dans le musée.)",a:["chien","un chien","le chien","perro","mastin"],hint:"Il aboie.",why:"Un gros chien, un mâtin. Un enfant lui pose le pied dessus."},
+ {id:"mai",off:true,d:4,p:"prado",type:"quiz",r:120,t:"Le 3 mai",txt:"Dans le Tres de Mayo de Goya, de quelle couleur est la chemise de l'homme qui lève les bras ?",c:["Rouge","Blanche","Noire"],ok:1,hint:"Elle attire toute la lumière.",why:"Blanche. Goya montre l'exécution de Madrilènes par les soldats de Napoléon, en 1808."},
+ {id:"barque",off:true,d:4,p:"estanque",type:"photo",r:150,t:"À l'abordage",txt:"Depuis une barque, photographie l'autre barque de la famille (ou le grand monument au bord de l'eau).",why:"Le monument est celui du roi Alphonse XII."},
  {id:"ange",d:4,p:"angel",type:"measure",r:80,t:"666 mètres ?",txt:"On raconte que l'Ange déchu est à 666 mètres d'altitude. Vérifie avec le téléphone, au pied de la fontaine.",why:"Le GPS est peu précis en hauteur (souvent ±20 m). Certains téléphones, surtout Android, affichent environ 50 m de trop : ils ne mesurent pas depuis le niveau de la mer."},
+
+ /* remplacent le Prado et les barques ; les anciennes (off) restent visibles si elles sont déjà réussies */
+ {id:"rive",d:4,p:"estanque",type:"photo",r:200,t:"Vue sur l'étang",txt:"Depuis le bord de l'eau, photographie le grand monument de l'autre côté de l'étang.",why:"C'est le monument du roi Alphonse XII."},
+ {id:"arches",d:4,p:"palcala",type:"riddle",r:100,t:"La porte du roi",txt:"Compte les passages de la Puerta de Alcalá. Combien ?",a:["5","cinq","cinco"],hint:"N'oublie pas ceux des côtés.",why:"Cinq : trois arches au centre et deux passages droits sur les côtés."},
+ {id:"neptune",d:4,p:"neptuno",type:"riddle",r:100,t:"Le dieu de la mer",txt:"Que tient Neptune pour commander les flots, une fourche à trois pointes ? Écris son nom.",a:["trident","un trident","le trident","tridente"],hint:"Son nom commence par « tri », comme trois.",why:"Un trident. Les supporters de l'Atlético fêtent leurs victoires ici."},
+ /* exclusifs : ne s'ouvrent qu'à partir de 17 h (heure de Madrid) le 29 */
+ {id:"soirlum",d:4,p:null,from:"2026-12-29T17:00:00+01:00",type:"photo",t:"Madrid s'allume",txt:"Toute l'équipe en photo devant des illuminations de Noël.",why:"Les illuminations de Noël de Madrid s'allument en fin d'après-midi."},
+ {id:"soirpoete",d:4,p:"santaana",from:"2026-12-29T17:00:00+01:00",type:"riddle",r:100,t:"Le poète de la place",txt:"Sur la Plaza Santa Ana, la statue du poète Federico García Lorca tient quelque chose de vivant dans ses mains. Qu'est-ce que c'est ?",a:["oiseau","un oiseau","alouette","une alouette","pajaro","alondra"],hint:"Il a des ailes.",why:"Une alouette."},
+ {id:"soirtapas",d:4,p:"santaana",from:"2026-12-29T17:00:00+01:00",type:"es",r:100,t:"Tapas du soir",es:"Unas patatas bravas, por favor.",fr:"Des pommes de terre à la sauce piquante, s'il vous plaît.",say:"OU-nas pa-TA-tas BRA-vas, por fa-VOR",why:"Les patatas bravas sont l'une des tapas les plus connues de Madrid."},
 
  {id:"marche",d:5,p:"antonm",type:"es",r:80,t:"Au marché",es:"¿Cuánto cuesta, por favor?",fr:"Combien ça coûte, s'il vous plaît ?",say:"KOUANE-to KOUÈS-ta, por fa-VOR",why:"Pose la question à un commerçant et essaie de comprendre le prix."},
  {id:"objets",d:5,p:"reina",type:"hunt",r:100,t:"Dans Guernica",txt:"Trouve ces trois choses dans le tableau :",items:["La lampe à pétrole","L'ampoule électrique","Le cheval"]},
@@ -153,9 +163,9 @@ const BABY=[
  [1,"b1a","sol","🐻","Trouve le gros ours"],[1,"b1b","pmayor","🎄","Montre un sapin ou des lumières"],[1,"b1c","sangines","🍫","Goûte le chocolat"],
  [2,"b2a","cascorro","🚩","Montre la statue du soldat"],[2,"b2b","palacio","👑","Trouve la maison du roi"],[2,"b2c","debod","🌅","Regarde le soleil se coucher"],
  [3,"b3a","cibeles","🦁","Trouve les lions"],[3,"b3b","bernabeu","⚽","Montre un ballon"],[3,"b3c","fomento","🚗","Trouve une voiture rouge"],
- [4,"b4a","estanque","🦆","Trouve un canard"],[4,"b4b","estanque","🚣","Montre un bateau"],[4,"b4c","prado","🐶","Trouve un chien"],
+ [4,"b4a","estanque","🦆","Trouve un canard"],[4,"b4b","estanque","🚣","Montre un bateau"],[4,"b4c","prado","🐶","Trouve un chien"],[4,"b4d",null,"🐶","Trouve un chien"],
  [5,"b5a","reina","🐴","Montre le cheval"],[5,"b5b","antonm","🍎","Trouve une pomme"],[5,"b5c",null,"✈️","Montre un avion"]
-].map(([d,id,p,img,t])=>({id,d,p,img,t,type:"baby"}));
+].map(([d,id,p,img,t])=>({id,d,p,img,t,type:"baby",off:id==="b4c"}));
 /* bingo photo : une grille de 3 × 3 par jour, sans GPS */
 const GRIDS=[
  "🎅 Un Père Noël ou un lutin|🚕 Un taxi blanc à bande rouge|🗿 Une statue vivante|🥖 Des churros|🎄 Un sapin illuminé|🪧 Une plaque de rue en céramique|🚇 Une entrée de métro|🐻 Un ours|🤡 Une perruque rigolote",
@@ -356,7 +366,10 @@ const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().re
 const byId=id=>ALL.find(q=>q.id===id);
 function dist(a,b){const r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r,s=Math.sin(x/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(s));}
 const metres=q=>pos&&q.p?dist([pos.latitude,pos.longitude],P[q.p]):null;
-const isOpen=q=>!q.p||!!S.open[q.id]||!!S.done[q.id];
+const locked=q=>!!q.from&&Date.now()<Date.parse(q.from)&&!S.done[q.id];
+const isOpen=q=>!locked(q)&&(!q.p||!!S.open[q.id]||!!S.done[q.id]);
+/* une quête retirée du programme ne reste affichée que si elle a été réussie */
+const listed=q=>!q.off||!!S.done[q.id];
 const fdist=m=>m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(1).replace(".",",")+" km";
 
 const mine=()=>S.players.find(p=>p.id===S.me);
@@ -377,6 +390,7 @@ function header(){
 function meta(q){
   if(S.done[q.id])return "Réussie";
   const m=metres(q),where=q.p?P[q.p][2]:"N'importe où";
+  if(locked(q))return "🔒 Exclusif · à partir de 17 h";
   if(isOpen(q))return where+" · ouverte";
   return "🔒 "+where+(m===null?"":" · à "+fdist(m));
 }
@@ -389,10 +403,11 @@ const views={
     return `<div class="days">${DAYS.map(x=>`<button data-day="${x.n}" style="--c:var(--d${x.n})" aria-pressed="${x.n===day}">J${x.n}<small>${x.date}</small></button>`).join("")}</div>
     <h2>${d.t}</h2>
     ${geoErr?'<p class="fb">GPS indisponible : ouvre les quêtes avec le bouton « Je suis sur place ».</p>':""}
-    ${Q.filter(q=>q.d===day).map(questCard).join("")}
+    ${Q.filter(q=>q.d===day&&!q.from&&listed(q)).map(questCard).join("")}
+    ${Q.some(q=>q.d===day&&q.from)?"<h2>Exclusifs du soir</h2>"+Q.filter(q=>q.d===day&&q.from).map(questCard).join(""):""}
     <h2>Bingo photo</h2><p class="cap">5 pts par case, +5 par ligne, +20 pour le carton plein.</p>
     <div class="bingo">${BINGO.filter(q=>q.d===day).map(q=>`<button data-q="${q.id}" class="${S.done[q.id]?"done":""}">${S.photos[q.id]?`<img src="${S.photos[q.id]}" alt="">`:`<span aria-hidden="true">${q.img}</span>`}${q.t}${S.done[q.id]?" ✓":""}</button>`).join("")}</div>
-    ${hasBaby?"<h2>Pour la petite</h2>"+BABY.filter(q=>q.d===day).map(questCard).join(""):""}`;
+    ${hasBaby?"<h2>Pour la petite</h2>"+BABY.filter(q=>q.d===day&&listed(q)).map(questCard).join(""):""}`;
   },
   album(){
     const blocks=DAYS.map(d=>{
@@ -408,7 +423,7 @@ const views={
     const b=board(),got=id=>!!b.quests[id];
     const n=t=>Object.keys(b.quests).filter(id=>byId(id)&&byId(id).type===t).length;
     const B=[["📸","Reporter",n("photo")>=3],["❓","Cerveau",n("quiz")>=4],["🔑","Détective",n("riddle")>=3],["💬","Hablas español",n("es")>=2],["🔍","Œil de lynx",n("hunt")>=2],["⭐","Petite étoile",n("baby")>=5]]
-      .concat(DAYS.map(d=>["🏅","Jour "+d.n+" complet",Q.filter(q=>q.d===d.n).every(q=>got(q.id))]))
+      .concat(DAYS.map(d=>["🏅","Jour "+d.n+" complet",Q.filter(q=>q.d===d.n&&!q.from&&(!q.off||got(q.id))).every(q=>got(q.id))]))
       .concat([["🎨","Guernica",got("finale")]]);
     return `<h2>Classement</h2><div class="card">${b.rank.map((x,i)=>`<div class="rank"><b>${i+1}</b><span style="font-size:1.6rem">${x.av}</span><span>${esc(x.name)}</span><b>${x.s}</b></div>`).join("")}</div>
     <p class="cap">${SB.key&&code?"Classement de toute la famille. "+(syncMsg||"Synchronisation…")+" Écrivez les prénoms de la même façon sur chaque téléphone.":"Classement de ce téléphone seulement : saisis le code famille dans l'onglet Équipe."}</p>
@@ -426,7 +441,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 12 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 13 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -445,7 +460,9 @@ function openQuest(q){
   const done=S.done[q.id],photo=S.photos[q.id];
   let h=`<button class="x" data-act="close" aria-label="Fermer">✕</button><h3>${q.t}</h3>`;
   if(q.img)h+=`<div class="big" aria-hidden="true">${q.img}</div>`;
-  if(!isOpen(q)){
+  if(locked(q)){
+    h+=`<p>Défi exclusif : il s'ouvre à 17 h.</p>`;
+  }else if(!isOpen(q)){
     const m=metres(q);
     h+=`<p>Rendez-vous à <b>${P[q.p][2]}</b>. La quête s'ouvre toute seule quand tu arrives.</p><p class="meas" data-live="${q.id}">${m===null?"GPS…":fdist(m)}</p>
     <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${P[q.p][0]},${P[q.p][1]}">Y aller (Google Maps)</a>
@@ -617,7 +634,7 @@ function onPos(p){
   document.querySelectorAll("[data-meta]").forEach(el=>el.textContent=meta(byId(el.dataset.meta)));
   if(openId){
     const q=byId(openId),live=dlg.querySelector("[data-live]"),alt=document.getElementById("alt");
-    if(live){if(isOpen(q))openQuest(q);else live.textContent=fdist(metres(q));}
+    if(live&&q.p){if(isOpen(q))openQuest(q);else live.textContent=fdist(metres(q));}
     if(alt)alt.textContent=altText();
   }
 }
@@ -631,6 +648,8 @@ function startGeo(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){startGeo();sync();}});
 
 render();startGeo();sync();
+/* affiche l'ouverture des défis du soir sans recharger la page */
+[...new Set(Q.filter(q=>q.from).map(q=>Date.parse(q.from)-Date.now()))].forEach(ms=>{if(ms>0&&ms<2147483647)setTimeout(()=>{if(tab==="quests")render();},ms+500);});
 if(!mine())chooseMe();
 addEventListener("online",sync);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
