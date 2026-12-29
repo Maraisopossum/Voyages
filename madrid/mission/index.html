@@ -152,7 +152,7 @@ const Q=[
  /* exclusifs : ne s'ouvrent qu'à partir de 17 h (heure de Madrid) le 29 */
  {id:"soirlum",d:4,p:null,from:"2026-12-29T17:00:00+01:00",type:"photo",t:"Madrid s'allume",txt:"Toute l'équipe en photo devant des illuminations de Noël.",why:"Les illuminations de Noël de Madrid s'allument en fin d'après-midi."},
  {id:"soirpoete",d:4,p:"santaana",from:"2026-12-29T17:00:00+01:00",type:"riddle",r:100,t:"Le poète de la place",txt:"Sur la Plaza Santa Ana, la statue du poète Federico García Lorca tient quelque chose de vivant dans ses mains. Qu'est-ce que c'est ?",a:["oiseau","un oiseau","alouette","une alouette","pajaro","alondra"],hint:"Il a des ailes.",why:"Une alouette."},
- {id:"soirtapas",d:4,p:"santaana",from:"2026-12-29T17:00:00+01:00",type:"es",r:100,t:"Tapas du soir",es:"Unas patatas bravas, por favor.",fr:"Des pommes de terre à la sauce piquante, s'il vous plaît.",say:"OU-nas pa-TA-tas BRA-vas, por fa-VOR",why:"Les patatas bravas sont l'une des tapas les plus connues de Madrid."},
+ {id:"maman",d:4,p:null,from:"2026-12-29T17:00:00+01:00",type:"mot",t:"Le plus beau compliment",txt:"Écris le plus beau compliment pour ta maman. Il rejoindra l'album : montre-le-lui !"},
 
  {id:"marche",d:5,p:"antonm",type:"es",r:80,t:"Au marché",es:"¿Cuánto cuesta, por favor?",fr:"Combien ça coûte, s'il vous plaît ?",say:"KOUANE-to KOUÈS-ta, por fa-VOR",why:"Pose la question à un commerçant et essaie de comprendre le prix."},
  {id:"objets",d:5,p:"reina",type:"hunt",r:100,t:"Dans Guernica",txt:"Trouve ces trois choses dans le tableau :",items:["La lampe à pétrole","L'ampoule électrique","Le cheval"]},
@@ -188,8 +188,8 @@ function lines(day){
   });
   return won;
 }
-const ICON={quiz:"❓",riddle:"🔑",photo:"📸",hunt:"🔍",es:"💬",measure:"📏",baby:"⭐",bingo:"📸"};
-const PTS={quiz:10,riddle:10,photo:15,hunt:15,es:15,measure:15,baby:5,bingo:5};
+const ICON={quiz:"❓",riddle:"🔑",photo:"📸",hunt:"🔍",es:"💬",measure:"📏",baby:"⭐",bingo:"📸",mot:"💌"};
+const PTS={quiz:10,riddle:10,photo:15,hunt:15,es:15,measure:15,baby:5,bingo:5,mot:15};
 const LEVELS=[[0,"Touriste"],[60,"Éclaireur"],[150,"Détective"],[260,"Professeur"],[380,"Légende de Madrid"]];
 const AVATARS=["🦊","🐼","🦁","🐸","🦄","🐯","🐨","🐙","🦉","🐰","🚒","🚑"];
 
@@ -441,7 +441,7 @@ const views={
     ${SB.key?`<div class="card"><label>Code famille (album commun)<input type="text" id="code" autocomplete="off" autocapitalize="off" value="${esc(code)}"></label></div>`:""}
     <p class="cap">${SB.key&&code?"L'équipe, les photos et les points sont partagés dans l'espace privé de la famille.":"Tout reste dans ce téléphone : prénoms, photos et points ne sont envoyés nulle part."} Chaque téléphone a sa propre partie.</p>
     ${SB.key&&code?'<button class="btn go" data-act="pushteam">Envoyer cette équipe à la famille</button>':""}
-    <p class="fb">Version 13 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
+    <p class="fb">Version 14 · code famille : ${code?"enregistré":"ABSENT, rouvre le lien avec le code"}<br>${code?syncMsg||"Synchronisation…":""}</p>
     <button class="btn" data-act="reset">Effacer ce téléphone seulement</button>
     ${SB.key&&code?'<button class="btn" data-act="resetall">Tout remettre à zéro (famille)</button>':""}
     <a class="btn" href="../">Retour au carnet</a>`;
@@ -477,6 +477,7 @@ function openQuest(q){
     if(q.type==="hunt")h+=q.items.map(x=>`<label class="chk"><input type="checkbox" data-hunt>${x}</label>`).join("")+`<button class="btn go" data-act="ok" id="huntok" disabled>Tout trouvé !</button>`;
     if(q.type==="es")h+=`<p class="es" lang="es">${q.es}</p><p>${q.fr}</p><p class="cap">Prononce : ${q.say}</p>${"speechSynthesis" in window?'<button class="btn" data-act="speak">🔊 Écouter</button>':""}<button class="btn go" data-act="ok">Je l'ai dit à voix haute !</button>`;
     if(q.type==="photo"||q.type==="bingo")h+=`<label class="btn go">📸 Prendre la photo<input type="file" accept="image/*" capture="environment" id="cam" hidden></label><div id="prev"></div>`;
+    if(q.type==="mot")h+=`<textarea id="mot" rows="4" maxlength="200" aria-label="Ton compliment" placeholder="Maman, …" style="width:100%;box-sizing:border-box;font:inherit;padding:.6rem"></textarea><button class="btn go" data-act="mot">C'est mon compliment</button><div class="fb" id="fb" hidden></div>`;
     if(q.type==="measure")h+=`<p class="meas" id="alt">${altText()}</p><button class="btn go" data-act="measure">Noter cette mesure</button><p class="cap">Pas de mesure ? Tape l'altitude lue dans une appli boussole.</p><input type="number" id="manual" inputmode="numeric" placeholder="Altitude en mètres" aria-label="Altitude en mètres"><div class="fb" id="fb" hidden></div>`;
     if(q.type==="baby")h+=`<p>Un parent vérifie, puis appuie ici.</p><button class="btn go" data-act="ok">👨‍👩‍👧 Parent : c'est trouvé !</button>`;
   }
@@ -487,6 +488,27 @@ const altText=()=>pos&&pos.altitude!=null?Math.round(pos.altitude)+" m":"— m";
 const feedback=t=>{const f=document.getElementById("fb");f.hidden=false;f.textContent=t;};
 
 /* choix des joueurs qui marquent les points */
+/* le compliment devient une image : il rejoint ainsi l'album commun comme une photo */
+function card(txt,size){
+  const c=document.createElement("canvas");c.width=c.height=size;
+  const g=c.getContext("2d");g.scale(size/1080,size/1080);
+  g.fillStyle="#fff7ec";g.fillRect(0,0,1080,1080);g.fillStyle="#2a1a12";g.textAlign="center";g.textBaseline="middle";
+  let font=72,lines;
+  do{
+    g.font=font+"px Barlow, sans-serif";lines=[""];
+    for(const w of txt.split(/\s+/)){
+      for(const ch of (lines[lines.length-1]?" ":"")+w){
+        if(g.measureText(lines[lines.length-1]+ch).width>920)lines.push("");
+        lines[lines.length-1]+=ch;
+      }
+    }
+    font-=4;
+  }while(lines.length*(font+4)*1.3>700&&font>36);
+  const h=(font+4)*1.3;
+  lines.forEach((l,i)=>g.fillText(l.trim(),540,580+(i-(lines.length-1)/2)*h));
+  g.font="130px sans-serif";g.fillText("💌",540,130);
+  return c.toDataURL("image/jpeg",.8);
+}
 function claim(q,extra){
   const baby=q.type==="baby",pool=S.players.filter(p=>!!p.baby===baby);
   const list=pool.length?pool:S.players;
@@ -578,6 +600,11 @@ document.addEventListener("click",e=>{
     case "speak":{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.es);u.lang="es-ES";u.rate=.85;speechSynthesis.speak(u);break;}
     case "ok":claim(q);break;
     case "keep":S.photos[q.id]=pending;if(pendingBig)putBig(q.id,pendingBig);pendingBig=null;pending=null;claim(q);break;
+    case "mot":{
+      const txt=document.getElementById("mot").value.trim();
+      if(txt.length<10){feedback("Encore quelques mots, elle les mérite !");break;}
+      S.photos[q.id]=card(txt,480);putBig(q.id,card(txt,1080));claim(q);break;
+    }
     case "measure":{
       const typed=parseFloat(document.getElementById("manual").value);
       const v=!isNaN(typed)?typed:(pos&&pos.altitude!=null?pos.altitude:null);
